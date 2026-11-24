@@ -15,7 +15,7 @@ Next.js 16 (App Router, TypeScript, Tailwind v4) on Vercel · Clerk sign-in (`@c
 
 @docs/design-decisions.md
 
-**Current phase: no bank connections yet.** Signed-in users (`/app`) enter accounts by hand and save to Supabase (`profiles` + `plans`, RLS on `auth.jwt()->>'sub'`); the public demo (`/dashboard`) uses personas. No bank connections yet; don't add Plaid or Teller code unless the user asks. Demo personas live in code at `src/lib/demo/`: Jordan (freelance photographer, Brooklyn) and Sam (gig worker turned salaried, LA). Priya (Booth MBA student, Chicago) is parked behind `FEATURES.students` in `src/lib/features.ts`: hidden in the app, still covered by tests via `ALL_DEMO_PROFILES`. Their shapes in `src/lib/types.ts` mirror the data model, so a `fixture` provider can later seed them into Supabase without changing the engine or UI. Keep their numbers realistic for their city and situation. Focus is UI/UX and the forecast engine.
+**Current phase: Plaid Sandbox, next.** Signed-in users (`/app`) enter accounts by hand and save to Supabase (`profiles` + `plans`, RLS on `auth.jwt()->>'sub'`); the public demo (`/dashboard`) uses personas. Bank connections come next, on a `plaid` branch, for the Dec 1 fair: **Plaid Sandbox only** (no Trial/Production keys, no real bank logins), with sandbox transactions shaped like a freelancer's. Plaid code lives behind the provider interface. **Runway never moves money:** no Plaid Transfer or payment initiation. A Payday Plan move is something the user makes; Runway recognizes it when it shows up in bank data and matches it to the plan. Demo personas live in code at `src/lib/demo/`: Jordan (freelance photographer, Brooklyn) and Sam (gig worker turned salaried, LA). Priya (Booth MBA student, Chicago) is parked behind `FEATURES.students` in `src/lib/features.ts`: hidden in the app, still covered by tests via `ALL_DEMO_PROFILES`. Their shapes in `src/lib/types.ts` mirror the data model, so a `fixture` provider can later seed them into Supabase without changing the engine or UI. Keep their numbers realistic for their city and situation. Focus is UI/UX and the forecast engine.
 
 **Look and feel:** the proposal page's palette is the baseline (warm paper background, faded green accent, yellow "sun" glow; Fraunces headings, Nunito Sans body). Tokens are in `src/app/globals.css`.
 
@@ -52,7 +52,7 @@ Layout: `src/lib/engine/forecast.ts` (pure engine) · `src/lib/engine/plan.ts` (
 
 ## How we work
 
-- One branch per feature; `main` deploys to Vercel, so merge only when tests pass.
+- **Small changes go straight on `main`** (UI tweaks, copy, a new field or form option). **Big work gets its own branch:** Plaid, schema changes, or a rework of the engine's money logic. Pushing `main` redeploys the live Vercel site (it's iterated live until the Dec 1 fair), so run tests before pushing.
 - Use plan mode for schema changes and engine design; the user approves before code.
 - Before saying something works, run the relevant tests, and for UI changes, check it in the browser.
 - Schema changes are Supabase migrations (`supabase migration new`), never ad-hoc SQL against a remote database.

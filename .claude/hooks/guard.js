@@ -33,6 +33,7 @@ const RULES = [
 const SECRET_CONTENT = [
   [/sk-ant-[A-Za-z0-9_-]{20,}/, "an Anthropic API key"],
   [/sb_secret_[A-Za-z0-9_-]{10,}/, "a Supabase secret key"],
+  [/\baccess-(sandbox|development|production)-[0-9a-f]{8}-[0-9a-f-]{20,}/, "a Plaid access token"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
   [/eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, "a JWT (possibly a Supabase key)"],
   [/\b[A-Z0-9_]*(SECRET|PRIVATE_KEY|SERVICE_ROLE|API_KEY|ACCESS_TOKEN)[A-Z0-9_]*\s*[=:]\s*["']?[A-Za-z0-9_\-\/+]{16,}/, "a hard-coded secret assignment"],
