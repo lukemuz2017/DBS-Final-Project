@@ -1,0 +1,330 @@
+"use client";
+
+// The Payday Plan, after the suggestion: accept or adjust a split, the checklist of
+// transfers it creates, "I got paid", the reminder when transfers are waiting, and the
+// "Received vs projected" list. Money logic lives in src/lib/paydays.ts and
+// src/lib/engine/actuals.ts; this file only shows it and calls them.
+
+import { useState } from "react";
+import { checklist, decisionFor, incoming, operatingAccount, overdueSteps, type ChecklistStep, type IncomingItem } from "@/lib/engine/actuals";
+import type { SplitLeg, WindfallSplit } from "@/lib/engine/plan";
+import { centsToInput, parseDollars } from "@/lib/edit";
+import { addDays, fmtDate, usd } from "@/lib/format";
+import { acceptSplit, gotPaid, tickStep, unacceptSplit } from "@/lib/paydays";
+import type { PaydayLegKind, Profile } from "@/lib/types";
+import { MoneyInput } from "./edit/fields";
+import { Card, Chip } from "./ui";
+
+type Update = (fn: (p: Profile) => Profile) => void;
+
+const accountName = (p: Profile, id?: string) => {
+  const a = p.accounts.find((x) => x.id === id);
+  return a ? `${a.institution} ${a.name}`.trim() : "checking";
+};
+
+const LEG_LABEL: Record<PaydayLegKind, string> = {
+  tax: "Tax set-aside",
+  keep: "Keep in checking",
+  buffer: "Buffer",
+  retirement: "Retirement",
+  goals: "Goals",
+  spend: "Yours to spend",
+};
+
+const round10 = (c: number) => Math.round(c / 1000) * 1000;
+
+/** A starting point for re-accepting a different amount: tax at the usual %, the rest scaled, keep takes what's left. */
+function rescaled(p: Profile, from: SplitLeg[], fromBasis: number, to: number): SplitLeg[] {
+  const pct = p.tax?.setAsidePct ?? 30;
+  const scale = to / fromBasis;
+  const legs = from.filter((l) => l.kind !== "keep").map((l) => ({ ...l, amountCents: l.kind === "tax" ? round10((to * pct) / 100) : Math.max(0, Math.floor((l.amountCents * scale) / 1000) * 1000) }));
+  const keep = to - legs.reduce((s, l) => s + l.amountCents, 0);
+  const keepLeg = from.find((l) => l.kind === "keep") ?? { kind: "keep" as const, label: LEG_LABEL.keep, amountCents: 0, toAccountId: operatingAccount(p)?.id };
+  return [...legs, { ...keepLeg, amountCents: Math.max(0, keep) }];
+}
+
+// ---------------------------------------------------------------------------
+// Accept / adjust
+
+export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: WindfallSplit; update: Update; streamName: string }) {
+  const decision = w.key ? decisionFor(p, w.key) : undefined;
+  const list = decision ? checklist(p, decision) : undefined;
+  const [adjusting, setAdjusting] = useState<null | { basis: number; legs: SplitLeg[] }>(null);
+
+  if (!w.key) return null;
+  if (adjusting) {
+    return (
+      <SplitEditor
+        p={p}
+        basis={adjusting.basis}
+        legs={adjusting.legs}
+        onCancel={() => setAdjusting(null)}
+        onAccept={(legs) => {
+          update((q) => acceptSplit(q, w, { legs, basisCents: adjusting.basis, adjusted: true }));
+          setAdjusting(null);
+        }}
+      />
+    );
+  }
+
+  const startAdjust = (basis = w.amountCents) => {
+    // The split on screen was made for this amount (the accepted one, if any). A different
+    // amount (re-accepting what actually landed) starts from a rescaled version.
+    const madeFor = decision?.basisCents ?? w.amountCents;
+    const legs = basis === madeFor ? w.legs : rescaled(p, w.legs, madeFor, basis);
+    // Make sure there's a "keep" row to absorb changes.
+    const withKeep = legs.some((l) => l.kind === "keep") ? legs : [...legs, { kind: "keep" as const, label: LEG_LABEL.keep, amountCents: 0, toAccountId: operatingAccount(p)?.id }];
+    setAdjusting({ basis, legs: withKeep });
+  };
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-line pt-3">
+      {!decision ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => update((q) => acceptSplit(q, w))} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong">
+            Accept split
+          </button>
+          <button type="button" onClick={() => startAdjust()} className="rounded-lg px-3 py-1.5 text-sm font-bold text-accent-strong ring-1 ring-accent/40 hover:bg-accent-soft">
+            Adjust amounts
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Chip tone="accent">{decision.adjusted ? "Adjusted and accepted" : "Accepted"}</Chip>
+          <button type="button" onClick={() => startAdjust(list?.receipt?.amountCents ?? decision.basisCents)} className="text-xs font-bold text-accent-strong hover:underline">Edit amounts</button>
+          {!decision.receipt && Object.keys(decision.done).length === 0 && (
+            <button type="button" onClick={() => update((q) => unacceptSplit(q, w.key!))} className="text-xs font-bold text-muted hover:text-ink">Undo</button>
+          )}
+        </div>
+      )}
+
+      {decision && list && (
+        <Checklist p={p} steps={list.steps} landsIn={list.landsIn} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} />
+      )}
+
+      {!list?.receipt && <GotPaid p={p} w={w} update={update} streamName={streamName} />}
+    </div>
+  );
+}
+
+function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile; basis: number; legs: SplitLeg[]; onAccept: (legs: SplitLeg[]) => void; onCancel: () => void }) {
+  const editable = legs.filter((l) => l.kind !== "keep");
+  const [values, setValues] = useState<Record<string, string>>(Object.fromEntries(editable.map((l) => [l.kind, centsToInput(l.amountCents)])));
+  const parsed = editable.map((l) => ({ ...l, amountCents: parseDollars(values[l.kind] ?? "0") }));
+  const valid = parsed.every((l) => l.amountCents !== null && l.amountCents >= 0);
+  const others = parsed.reduce((s, l) => s + (l.amountCents ?? 0), 0);
+  const keep = basis - others;
+  const taxNow = parsed.find((l) => l.kind === "tax")?.amountCents ?? 0;
+  const taxUsual = p.tax ? round10((basis * p.tax.setAsidePct) / 100) : 0;
+  const error = !valid ? "Amounts should be dollar amounts." : keep < 0 ? `That's ${usd(-keep)} more than the ${usd(basis)} payment.` : "";
+  const keepLeg = legs.find((l) => l.kind === "keep")!;
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-line pt-3">
+      <div className="text-sm font-bold">Split {usd(basis)}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
+        {editable.map((l) => (
+          <label key={l.kind} className="block rounded-xl bg-[#faf6ef] px-3 py-2 ring-1 ring-line">
+            <span className="block text-[11px] font-bold text-muted">{LEG_LABEL[l.kind]}</span>
+            <MoneyInput id={`leg-${l.kind}`} value={values[l.kind] ?? ""} onChange={(v) => setValues((s) => ({ ...s, [l.kind]: v }))} />
+            {l.toAccountId && <span className="mt-1 block truncate text-[11px] text-muted">→ {accountName(p, l.toAccountId)}</span>}
+          </label>
+        ))}
+        <div className="rounded-xl bg-surface px-3 py-2 ring-1 ring-line">
+          <span className="block text-[11px] font-bold text-muted">{LEG_LABEL.keep}</span>
+          <span className={`tabular block py-2 text-lg font-extrabold ${keep < 0 ? "text-warn" : ""}`}>{usd(keep)}</span>
+          <span className="block truncate text-[11px] text-muted">what&apos;s left</span>
+        </div>
+      </div>
+      {p.tax && taxNow < taxUsual && <p className="text-xs font-bold text-tight">Below your usual {p.tax.setAsidePct}% tax set-aside ({usd(taxUsual)}).</p>}
+      {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={Boolean(error)}
+          onClick={() => onAccept([...parsed.map((l) => ({ ...l, amountCents: l.amountCents ?? 0 })), { ...keepLeg, amountCents: keep }])}
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong disabled:opacity-40"
+        >
+          Accept
+        </button>
+        <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm font-bold text-muted hover:text-ink">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The checklist
+
+function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick }: {
+  p: Profile;
+  steps: ChecklistStep[];
+  landsIn: string;
+  received?: { date: string; amountCents: number };
+  paused?: { receivedCents: number; basisCents: number };
+  onReaccept: () => void;
+  onTick: (kind: PaydayLegKind, on: boolean) => void;
+}) {
+  if (paused) {
+    return (
+      <div className="rounded-xl bg-tight-soft px-3 py-2 text-sm">
+        {usd(paused.receivedCents)} landed instead of {usd(paused.basisCents)}.{" "}
+        <button type="button" onClick={onReaccept} className="font-bold text-accent-strong underline">Re-accept the split for {usd(paused.receivedCents)}</button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <div className="text-xs font-bold text-muted">
+        {received ? `Landed ${fmtDate(received.date)} in ${accountName(p, landsIn)}: ${usd(received.amountCents)}` : `When it lands in ${accountName(p, landsIn)}:`}
+      </div>
+      {steps.length === 0 ? (
+        <p className="mt-1 text-sm">Nothing to move: it all stays in {accountName(p, landsIn)}.</p>
+      ) : (
+        <ul className="mt-1 space-y-1">
+          {steps.map((s) => {
+            const checked = s.status !== "todo";
+            return (
+              <li key={s.kind}>
+                <label className={`flex items-center gap-2 text-sm ${received ? "cursor-pointer" : "cursor-default opacity-70"}`}>
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[var(--accent)]"
+                    checked={checked}
+                    disabled={!received || s.status === "seen"}
+                    onChange={(e) => onTick(s.kind, e.target.checked)}
+                  />
+                  <span className={checked ? "text-muted line-through" : ""}>
+                    Move <strong className="tabular">{usd(s.amountCents)}</strong> → {accountName(p, s.toAccountId)}
+                  </span>
+                  {s.status === "seen" && <Chip tone="accent">Seen in bank</Chip>}
+                  {s.status === "waiting" && <Chip>Waiting for bank</Chip>}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// I got paid (typed-in checking and the demo; a connected bank reports it itself)
+
+function GotPaid({ p, w, update, streamName }: { p: Profile; w: WindfallSplit; update: Update; streamName: string }) {
+  const op = operatingAccount(p);
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(centsToInput(w.amountCents));
+  const [error, setError] = useState("");
+  if (!op || op.connectionId || !w.key) return null;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-accent-strong hover:underline">
+        I got paid
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="block w-36 text-xs font-bold text-muted">
+        Amount that landed
+        <MoneyInput id={`paid-${w.key}`} value={amount} onChange={setAmount} />
+      </label>
+      <button
+        type="button"
+        onClick={() => {
+          const cents = parseDollars(amount);
+          if (cents === null || cents <= 0) return setError("Enter the amount that landed.");
+          update((q) => gotPaid(q, w, cents, q.today, streamName));
+          setOpen(false);
+        }}
+        className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong"
+      >
+        Landed today in {accountName(p, op.id)}
+      </button>
+      <button type="button" onClick={() => setOpen(false)} className="px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">Cancel</button>
+      {error && <p className="w-full text-sm font-bold text-warn" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Status on each payment tab
+
+export function paymentStatus(p: Profile, key?: string): IncomingItem | undefined {
+  return key ? incoming(p).items.find((i) => i.key === key) : undefined;
+}
+
+export function StatusLine({ item }: { item?: IncomingItem }) {
+  if (!item) return null;
+  if (item.status === "received") {
+    const diff = item.diffCents ?? 0;
+    const late = item.daysLate ?? 0;
+    const bits = [`Received ${usd(item.receipt!.amountCents)}`, diff < 0 ? `${usd(-diff)} short` : diff > 0 ? `${usd(diff)} over` : "", late > 0 ? `${late} day${late === 1 ? "" : "s"} late` : late < 0 ? `${-late} day${late === -1 ? "" : "s"} early` : "on time"].filter(Boolean);
+    return <Chip tone={diff < 0 ? "tight" : "accent"}>{bits.join(" · ")}</Chip>;
+  }
+  if (item.status === "overdue") return <Chip tone="warn">Overdue since {fmtDate(item.latestDate)}</Chip>;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Reminder: money landed, transfers waiting
+
+export function PaydayReminder({ p, onReview }: { p: Profile; onReview: (key: string) => void }) {
+  const due = overdueSteps(p);
+  if (due.length === 0) return null;
+  const worst = due.reduce((a, b) => (b.days > a.days ? b : a));
+  const amber = worst.days >= 3;
+  return (
+    <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-tight/30" : "bg-accent-soft ring-accent/25"}`}>
+      <span>
+        <strong>{worst.label}</strong> paid {usd(worst.receipt.amountCents)} on {fmtDate(worst.receipt.date)} · {worst.todo} move{worst.todo === 1 ? "" : "s"} to make
+        {due.length > 1 && <span className="text-muted"> (and {due.length - 1} more payment{due.length > 2 ? "s" : ""})</span>}
+      </span>
+      <button type="button" onClick={() => onReview(worst.key)} className="rounded-lg bg-surface px-3 py-1 text-xs font-bold text-accent-strong ring-1 ring-line hover:bg-accent-soft">
+        Review
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Account Details → Income sources: received vs projected
+
+export function IncomingCard({ p }: { p: Profile }) {
+  const { items, unprojected } = incoming(p);
+  const soon = items.filter((i) => i.status !== "waiting" || i.expectedDate <= addDays(p.today, 14)).sort((a, b) => (a.expectedDate < b.expectedDate ? 1 : -1));
+  if (soon.length === 0 && unprojected.length === 0) return null;
+  return (
+    <Card title="Received vs projected">
+      {soon.length > 0 && (
+        <ul className="divide-y divide-line text-sm">
+          {soon.map((i) => (
+            <li key={i.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0">
+                <span className="font-bold">{i.label}</span>
+                <span className="block text-xs text-muted">Projected {usd(i.amountCents)} · {fmtDate(i.expectedDate)}</span>
+              </span>
+              {i.status === "waiting" ? <Chip>Waiting</Chip> : <StatusLine item={i} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      {unprojected.length > 0 && (
+        <>
+          <h3 className="mt-4 text-xs font-extrabold uppercase tracking-wider text-muted">Money in you didn&apos;t project</h3>
+          <ul className="mt-1 divide-y divide-line text-sm">
+            {unprojected.map((t) => (
+              <li key={t.id} className="flex justify-between gap-2 py-2">
+                <span>{t.merchant} <span className="text-xs text-muted">· {fmtDate(t.postedDate)}</span></span>
+                <span className="tabular font-bold text-accent-strong">{usd(t.amountCents, { sign: true })}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
+

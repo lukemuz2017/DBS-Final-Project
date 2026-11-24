@@ -11,7 +11,7 @@
 
 import { addDays, ceilHundred, daysBetween, fmtDate } from "../format";
 import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, RecurringBill } from "../types";
-import { acceptedUpcoming, decisionFor, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
+import { acceptedUpcoming, checklist, decisionFor, incoming, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
 import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
 import { goalPace } from "./goals";
 import { pauseToBalanced, resolveRules, type ResolvedRules } from "./rules";
@@ -200,7 +200,11 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
   // Payments that landed recently are split too, as of tomorrow (the money is already in
   // the balance, so they're not income events; only their moves are planned).
   const tomorrowDate = addDays(p.today, 1);
-  const landed: CashEvent[] = recentlyLanded(p)
+  // Accepted splits stay until their checklist is done, however long ago the money landed.
+  const recent = recentlyLanded(p);
+  const accepted0 = incoming(p).items.filter((i) => i.status === "received" && !i.taxWithheld && decisionFor(p, i.key) && !recent.some((r) => r.key === i.key) && checklist(p, decisionFor(p, i.key)!).steps.some((st) => st.status === "todo" || st.status === "waiting"));
+  const landedItems = [...recent, ...accepted0];
+  const landed: CashEvent[] = landedItems
     .filter((i) => i.receipt!.amountCents >= 50_000)
     .map((i) => {
       const amt = i.receipt!.amountCents;
@@ -346,7 +350,7 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
           : spend === 0 && keep > 0
             ? "Nothing extra to spend yet: the low case still needs the rest for the weeks ahead."
             : undefined;
-    const receipt = landedIds.has(s.e.id) ? recentlyLanded(p).find((i) => i.key === s.e.paymentKey)?.receipt : undefined;
+    const receipt = landedIds.has(s.e.id) ? landedItems.find((i) => i.key === s.e.paymentKey)?.receipt : undefined;
     return { event: s.e, amountCents: s.amount, legs, note: s.d ? undefined : note, key: s.e.paymentKey, accepted: s.d, receipt };
   });
 

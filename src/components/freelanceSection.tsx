@@ -11,6 +11,7 @@ import { fmtDate, fmtDay, usd } from "@/lib/format";
 import type { Profile, SavingsStyle } from "@/lib/types";
 import { PencilIcon, SmallButton } from "./edit/fields";
 import { InfoTip } from "./InfoTip";
+import { PaydayControls, paymentStatus, StatusLine } from "./paydayPanel";
 import { Card, Meter } from "./ui";
 
 const LEG_COLOR: Record<SplitLeg["kind"], { bar: string; chip: string }> = {
@@ -75,7 +76,8 @@ function PaymentTabs({ splits, i, setI }: { splits: WindfallSplit[]; i: number; 
     <div role="tablist" aria-label="Upcoming payments" className="flex flex-wrap gap-1">
       {splits.map((s, k) => (
         <button key={s.event.id} type="button" role="tab" aria-selected={k === i} onClick={() => setI(k)} className={`rounded-lg px-2.5 py-1 text-xs font-bold ${k === i ? "bg-accent text-white" : "bg-[#f1ece4] text-muted hover:text-ink"}`}>
-          {fmtDate(s.event.date.base)} · {usd(s.amountCents)}
+          {s.accepted && <span aria-label="Accepted">✓ </span>}
+          {fmtDate(s.receipt?.date ?? s.event.date.base)} · {usd(s.receipt?.amountCents ?? s.amountCents)}
         </button>
       ))}
     </div>
@@ -87,7 +89,7 @@ function SplitBar({ w }: { w: WindfallSplit }) {
   return (
     <div className="grid gap-4 md:grid-cols-[180px_1fr] md:items-center">
       <div>
-        <div className="text-xs font-bold text-accent-strong">{fmtDay(w.event.date.base)}</div>
+        <div className="text-xs font-bold text-accent-strong">{w.receipt ? `Landed ${fmtDay(w.receipt.date)}` : fmtDay(w.event.date.base)}</div>
         <div className="font-bold leading-tight">{w.event.sourceName ?? w.event.label}</div>
         <div className="tabular text-2xl font-extrabold text-accent-strong">{usd(w.amountCents, { sign: true })}</div>
       </div>
@@ -137,18 +139,40 @@ function SplitFoot({ rules, onEditRules }: { rules: ResolvedRules; onEditRules?:
   );
 }
 
-export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback }: { p: Profile; f: Forecast; onEditTax: () => void; onEditRules?: () => void; taxFallback?: ReactNode }) {
+export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, update, selectedKey, onSelectKey }: {
+  p: Profile;
+  f: Forecast;
+  onEditTax: () => void;
+  onEditRules?: () => void;
+  taxFallback?: ReactNode;
+  /** Accept/adjust and the checklist need to change the profile. */
+  update?: (fn: (p: Profile) => Profile) => void;
+  /** The payment tab to show (the reminder's Review picks it). */
+  selectedKey?: string | null;
+  onSelectKey?: (key: string | null) => void;
+}) {
   const splits = windfallSplits(p);
   const { rules } = paydayPlan(p);
-  const [i, setI] = useState(0);
+  // Remember the payment, not its position: tabs re-sort when a payment lands.
+  const [ownKey, setOwnKey] = useState<string | undefined>(undefined);
+  const indexOf = (key?: string | null) => (key ? splits.findIndex((s) => s.key === key) : -1);
+  const i = Math.max(0, [indexOf(selectedKey), indexOf(ownKey)].find((x) => x >= 0) ?? 0);
+  const setI = (k: number) => {
+    setOwnKey(splits[k]?.key);
+    onSelectKey?.(null);
+  };
   const w = splits[Math.min(i, splits.length - 1)];
   return (
     <div className="space-y-5">
       {w && (
-        <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={<PaymentTabs splits={splits} i={i} setI={setI} />}>
-          <SplitBar w={w} />
-          <SplitFoot rules={rules} onEditRules={onEditRules} />
-        </Card>
+        <div id="payday-plan" className="scroll-mt-20">
+          <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={<PaymentTabs splits={splits} i={Math.min(i, splits.length - 1)} setI={setI} />}>
+            <SplitBar w={w} />
+            {!w.receipt && <div className="mt-2"><StatusLine item={paymentStatus(p, w.key)} /></div>}
+            {update && <PaydayControls key={w.key} p={p} w={w} update={update} streamName={w.event.sourceName ?? w.event.label} />}
+            <SplitFoot rules={rules} onEditRules={onEditRules} />
+          </Card>
+        </div>
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2">
         {p.tax && f.tax ? <Card title={<InfoTip term="estimatedTax">Quarterly estimated tax</InfoTip>} className="h-full"><TaxBody p={p} f={f} onEdit={onEditTax} /></Card> : taxFallback}

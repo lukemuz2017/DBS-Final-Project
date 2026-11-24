@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { AppHeader, type Chrome } from "@/components/AppHeader";
 import { useEditor } from "@/components/edit/Editor";
 import { DuplicatePrompts, PlaidConnect, RefreshBank } from "@/components/edit/PlaidConnect";
+import { IncomingCard } from "@/components/paydayPanel";
 import { PencilIcon, SmallButton } from "@/components/edit/fields";
 import { AccountsCard, IncomeCard } from "@/components/sections";
 import { PlansPanel, RecurringBillsPanel } from "@/components/setupPanels";
@@ -153,7 +154,12 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       </div>
     );
   } else if (section === "income") {
-    content = <IncomeCard p={p} limit={false} onEdit={(id) => edit({ kind: "income", id })} />;
+    content = (
+      <div className="space-y-4">
+        <IncomeCard p={p} limit={false} onEdit={(id) => edit({ kind: "income", id })} />
+        <IncomingCard p={p} />
+      </div>
+    );
   } else if (section === "bills") {
     content = (
       <RecurringBillsPanel
