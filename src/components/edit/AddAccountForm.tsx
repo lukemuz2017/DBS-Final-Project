@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { newId, parseDollars } from "@/lib/edit";
 import { payTaxesOf } from "@/lib/engine/rules";
-import type { AccountKind, AccountUse } from "@/lib/onboarding";
+import { LOAN_LABEL, loanParts, type AccountKind, type AccountUse, type LoanKind } from "@/lib/onboarding";
 import type { Account, Profile } from "@/lib/types";
 import { Field, FormActions, inputCls, MoneyInput, Segmented } from "./fields";
 import { InstitutionInput } from "./InstitutionInput";
@@ -12,16 +12,17 @@ import { InstitutionInput } from "./InstitutionInput";
 // Account Details or from a Finish setup suggestion, pre-filled with what's missing.
 
 export interface AddAccountPreset {
-  kind?: Exclude<AccountKind, "loan">;
+  kind?: AccountKind;
   use?: AccountUse;
   name?: string;
 }
 
-const KINDS: { value: Exclude<AccountKind, "loan">; label: string }[] = [
+const KINDS: { value: AccountKind; label: string }[] = [
   { value: "checking", label: "Checking" },
   { value: "savings", label: "Savings" },
   { value: "retirement", label: "Retirement" },
   { value: "credit_card", label: "Credit card" },
+  { value: "loan", label: "Loan" },
 ];
 
 export function AddAccountForm({ p, preset, onSave, onCancel }: { p: Profile; preset?: AddAccountPreset; onSave: (p: Profile) => void; onCancel: () => void }) {
@@ -39,14 +40,24 @@ export function AddAccountForm({ p, preset, onSave, onCancel }: { p: Profile; pr
   const [use, setUse] = useState<AccountUse>(preset?.use ?? "emergency");
   const [dueDay, setDueDay] = useState("");
   const [paysInFull, setPaysInFull] = useState(true);
+  const [loanKind, setLoanKind] = useState<LoanKind>("student");
+  const [monthly, setMonthly] = useState("");
   const [error, setError] = useState("");
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const cents = parseDollars(amount || "0");
-    if (cents === null || cents < 0) return setError("Balance should be a dollar amount.");
-    if (!institution.trim()) return setError("Which bank is it with?");
+    if (cents === null || cents < 0) return setError(kind === "loan" ? "What you owe should be a dollar amount." : "Balance should be a dollar amount.");
+    if (!institution.trim()) return setError(kind === "loan" ? "Who is the lender?" : "Which bank is it with?");
     const day = Number(dueDay);
+    if (kind === "loan") {
+      // Same as "Any loans?" in setup: a not-counted loan account plus its monthly payment.
+      const paymentCents = parseDollars(monthly || "0");
+      if (paymentCents === null || paymentCents <= 0) return setError("Monthly payment should be a dollar amount.");
+      if (!Number.isInteger(day) || day < 1 || day > 31) return setError("Due day should be a day of the month (1–31).");
+      const { account, bill } = loanParts({ id: newId("loan"), kind: loanKind, lender: institution, balanceCents: cents, paymentCents, dueDay: day }, p.today);
+      return onSave({ ...p, accounts: account ? [...p.accounts, account] : p.accounts, recurringBills: bill ? [...p.recurringBills, bill] : p.recurringBills });
+    }
     if (kind === "credit_card" && dueDay && (!Number.isInteger(day) || day < 1 || day > 31)) return setError("Due day should be a day of the month (1–31).");
     const id = newId("acct");
     const tier = kind === "checking" ? "operating" : kind === "savings" ? "reserve" : kind === "retirement" ? "long_term" : "excluded";
@@ -70,6 +81,21 @@ export function AddAccountForm({ p, preset, onSave, onCancel }: { p: Profile; pr
   return (
     <form onSubmit={submit} className="space-y-5">
       <Field label="Type">{() => <Segmented label="Account type" value={kind} onChange={setKind} options={KINDS} />}</Field>
+      {kind === "loan" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Loan type">
+            {(id) => (
+              <select id={id} className={inputCls} value={loanKind} onChange={(e) => setLoanKind(e.target.value as LoanKind)}>
+                {(Object.keys(LOAN_LABEL) as LoanKind[]).map((k) => <option key={k} value={k}>{LOAN_LABEL[k]}</option>)}
+              </select>
+            )}
+          </Field>
+          <Field label="Lender">{(id) => <InstitutionInput id={id} value={institution} kind="loan" placeholder="e.g. Nelnet" onChange={setInstitution} />}</Field>
+          <Field label="You owe">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} placeholder="optional" />}</Field>
+          <Field label="Per month">{(id) => <MoneyInput id={id} value={monthly} onChange={setMonthly} />}</Field>
+          <Field label="Due day">{(id) => <input id={id} className={inputCls} inputMode="numeric" value={dueDay} placeholder="1" onChange={(e) => setDueDay(e.target.value.replace(/\D/g, "").slice(0, 2))} />}</Field>
+        </div>
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Bank">{(id) => <InstitutionInput id={id} value={institution} kind={kind} onChange={setInstitution} />}</Field>
         <Field label="Nickname">{(id) => <input id={id} className={inputCls} value={name} placeholder="optional" onChange={(e) => setName(e.target.value)} />}</Field>
@@ -80,6 +106,7 @@ export function AddAccountForm({ p, preset, onSave, onCancel }: { p: Profile; pr
           <Field label="Payment due day">{(id) => <input id={id} className={inputCls} inputMode="numeric" value={dueDay} placeholder="22" onChange={(e) => setDueDay(e.target.value.replace(/\D/g, "").slice(0, 2))} />}</Field>
         )}
       </div>
+      )}
       {kind === "savings" && <Field label="Used for">{() => <Segmented label="Used for" value={use} onChange={setUse} options={uses} />}</Field>}
       {kind === "credit_card" && (
         <Field label="Do you pay it off every month?">
@@ -87,7 +114,7 @@ export function AddAccountForm({ p, preset, onSave, onCancel }: { p: Profile; pr
         </Field>
       )}
       {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}
-      <FormActions onCancel={onCancel} confirming={false} setConfirming={() => {}} saveLabel="Add account" />
+      <FormActions onCancel={onCancel} confirming={false} setConfirming={() => {}} saveLabel={kind === "loan" ? "Add loan" : "Add account"} />
     </form>
   );
 }

@@ -206,7 +206,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         {/* Dashboard = forecast and what to do about it. Accounts, income sources and the
             full bill list live on the Setup page. */}
         {view === "forecast" && p.profileType === "freelance" && (
-          <FreelanceSection p={p} f={f} onEditTax={() => edit({ kind: "profile" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
+          <FreelanceSection p={p} f={f} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
         )}
         {view === "forecast" && p.profileType === "student" && (
           <div className="grid items-start gap-5 md:grid-cols-2">

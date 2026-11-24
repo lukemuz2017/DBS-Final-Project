@@ -5,9 +5,10 @@
 
 import { useState, type ReactNode } from "react";
 import type { Forecast } from "@/lib/engine/forecast";
-import { safePay, windfallSplits, type SplitLeg, type WindfallSplit } from "@/lib/engine/plan";
+import { paydayPlan, safePay, windfallSplits, type SplitLeg, type WindfallSplit } from "@/lib/engine/plan";
+import { PUSH_MIN_RUNWAY_WEEKS, STYLES, type ResolvedRules } from "@/lib/engine/rules";
 import { fmtDate, fmtDay, usd } from "@/lib/format";
-import type { Profile } from "@/lib/types";
+import type { Profile, SavingsStyle } from "@/lib/types";
 import { PencilIcon, SmallButton } from "./edit/fields";
 import { InfoTip } from "./InfoTip";
 import { Card, Meter } from "./ui";
@@ -110,12 +111,35 @@ function SplitBar({ w }: { w: WindfallSplit }) {
   );
 }
 
-function SplitFoot() {
-  return <p className="mt-3 text-xs text-muted">The forecast assumes you follow this plan.</p>;
+const PAUSED_BECAUSE: Record<NonNullable<ResolvedRules["pausedBy"]>["reason"], (date?: string) => string> = {
+  runway: () => `Cash Runway is under ${PUSH_MIN_RUNWAY_WEEKS} weeks`,
+  dip: (date) => `checking could dip below $0${date ? ` around ${fmtDate(date)}` : ""}`,
+  necessities: () => "it would leave less than your minimum weekly spending",
+};
+
+/** Which savings style split these payments (and why Push hard is paused, if it is). */
+function SplitFoot({ rules, onEditRules }: { rules: ResolvedRules; onEditRules?: () => void }) {
+  const style = (s: SavingsStyle) =>
+    onEditRules ? (
+      <button type="button" onClick={onEditRules} className="font-bold text-accent-strong underline decoration-dotted underline-offset-2 hover:text-ink">{STYLES[s].label}</button>
+    ) : (
+      <strong>{STYLES[s].label}</strong>
+    );
+  return (
+    <p className="mt-3 text-xs text-muted">
+      {rules.pushPaused && rules.pausedBy ? (
+        <>Push hard is paused because {PAUSED_BECAUSE[rules.pausedBy.reason](rules.pausedBy.date)}, so this uses {style("balanced")}.</>
+      ) : (
+        <>Split by your {style(rules.style)} setting.</>
+      )}{" "}
+      The forecast assumes you follow this plan.
+    </p>
+  );
 }
 
-export function FreelanceSection({ p, f, onEditTax, taxFallback }: { p: Profile; f: Forecast; onEditTax: () => void; taxFallback?: ReactNode }) {
+export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback }: { p: Profile; f: Forecast; onEditTax: () => void; onEditRules?: () => void; taxFallback?: ReactNode }) {
   const splits = windfallSplits(p);
+  const { rules } = paydayPlan(p);
   const [i, setI] = useState(0);
   const w = splits[Math.min(i, splits.length - 1)];
   return (
@@ -123,7 +147,7 @@ export function FreelanceSection({ p, f, onEditTax, taxFallback }: { p: Profile;
       {w && (
         <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={<PaymentTabs splits={splits} i={i} setI={setI} />}>
           <SplitBar w={w} />
-          <SplitFoot />
+          <SplitFoot rules={rules} onEditRules={onEditRules} />
         </Card>
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2">

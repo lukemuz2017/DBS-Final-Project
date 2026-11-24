@@ -54,6 +54,32 @@ export interface DraftLoan {
   dueDay: number;
 }
 
+/**
+ * One loan, as Runway models it: what's owed is a loan account (not counted as cash),
+ * and the monthly payment is an essential bill from checking (mortgages file under housing).
+ * Used by setup and by Add an account.
+ */
+export function loanParts(l: DraftLoan, today: string): { account?: Account; bill?: RecurringBill } {
+  const lender = l.lender.trim();
+  return {
+    account: l.balanceCents > 0
+      ? { id: l.id, institution: lender, name: LOAN_LABEL[l.kind], mask: "", type: "loan", tier: "excluded", balanceCents: -l.balanceCents, balanceAsOf: `${today}T12:00:00Z` }
+      : undefined,
+    bill: l.paymentCents > 0
+      ? {
+          id: `loanpay-${l.id}`,
+          name: `${lender ? `${lender} ` : ""}${LOAN_LABEL[l.kind].toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()),
+          category: l.kind === "mortgage" ? "housing" : "debt",
+          cadence: "monthly",
+          dayOfMonth: Math.min(31, Math.max(1, Math.round(l.dueDay) || 1)),
+          amountCents: -l.paymentCents,
+          amountSpreadCents: 0,
+          essential: true,
+        }
+      : undefined,
+  };
+}
+
 export interface DraftBill {
   id: string;
   name: string;
@@ -118,19 +144,9 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
     ...(a.kind === "credit_card" ? { paymentDueDay: a.dueDay || undefined, paysInFull: a.paysInFull !== false } : {}),
   }));
   // Loans: the balance owed is a (not counted) loan account; the payment is a monthly bill.
-  for (const l of d.loans.filter((x) => x.paymentCents > 0 || x.balanceCents > 0)) {
-    if (l.balanceCents > 0) {
-      accounts.push({
-        id: l.id,
-        institution: l.lender.trim(),
-        name: LOAN_LABEL[l.kind],
-        mask: "",
-        type: "loan",
-        tier: "excluded",
-        balanceCents: -l.balanceCents,
-        balanceAsOf: `${today}T12:00:00Z`,
-      });
-    }
+  for (const l of d.loans) {
+    const { account } = loanParts(l, today);
+    if (account) accounts.push(account);
   }
   const taxAccount = d.accounts.find((a) => a.kind === "savings" && a.use === "taxes");
 
@@ -192,17 +208,9 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
       amountSpreadCents: 0,
       essential: b.category !== "subscriptions",
     }));
-  for (const l of d.loans.filter((x) => x.paymentCents > 0)) {
-    recurringBills.push({
-      id: `loanpay-${l.id}`,
-      name: `${l.lender.trim() ? `${l.lender.trim()} ` : ""}${LOAN_LABEL[l.kind].toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()),
-      category: l.kind === "mortgage" ? "housing" : "debt",
-      cadence: "monthly",
-      dayOfMonth: Math.min(31, Math.max(1, Math.round(l.dueDay) || 1)),
-      amountCents: -l.paymentCents,
-      amountSpreadCents: 0,
-      essential: true,
-    });
+  for (const l of d.loans) {
+    const { bill } = loanParts(l, today);
+    if (bill) recurringBills.push(bill);
   }
   // A card carrying a balance: the extra paid down each month is a debt payment from
   // checking. (Its new purchases are already in everyday spending.)

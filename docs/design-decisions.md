@@ -30,6 +30,7 @@ Settled decisions from UI iteration with the user. Read this before changing the
 - **Money rules** (`Profile.rules`, `src/lib/engine/rules.ts`; Account Details → Money rules; framed as the user's cash-flow policy, never financial advice):
   - Savings style **Play it safe / Balanced / Push hard** sets the Payday Plan shares of each after-tax payment: buffer 35/25/15%, retirement 5/10/20% (an explicit `retirement.windfallPct` wins), goals at 1× / 1× / up to 1.5× their pace.
   - Guardrails never change: every step still has to pass the checking tests. **Push hard pauses itself** (falls back to Balanced, and the Payday Plan says why) when Cash Runway < 4 weeks, when the low case dips below $0, or when it would leave less than the user's minimum weekly spending.
+  - The Payday Plan footer names the style that split the payments ("Split by your Balanced setting."; the name opens Money rules). When Push hard is paused it says why and that Balanced is used instead.
   - Income predictability (Very steady · Mostly steady · Lumpy · Feast or famine) and "Clients usually pay" (On time · 1–2 weeks late · 3+ weeks late) set defaults for new income sources; Very steady plans Pay yourself on the expected case, everyone else on the low case.
   - Cushion in checking: ½, 1 or 2 weeks of essentials (min $500). Minimum weekly spending: Pay yourself warns below it.
 - **Account suggestions** (`src/lib/engine/gaps.ts`): account *types* only, never banks or funds, in this order: tax savings (freelance), an emergency-fund savings account, a self-employed retirement account (freelance), the full employer match, an emergency-fund goal. "I have one" / "Not now" dismiss them (`rules.dismissedGaps`). Shown at the top of Bank accounts.
@@ -37,7 +38,7 @@ Settled decisions from UI iteration with the user. Read this before changing the
 - **Demos start from "what sounds like you", not a person.** `/dashboard` (public) and `/app/preview` (signed in) ask "How do you earn?" (Freelance or gig work · A steady paycheck) and "How hard do you want to save?" (Play it safe · Balanced · Push hard), then open the matching persona with that style (`?style=`). No Jordan/Sam switcher in the header: the public demo shows Change demo · Sign in · Create account; the preview shows Change sample + the account menu. Each style keeps its own saved demo edits.
 - **"Are taxes taken out of your pay?"** (Yes, taken out (W-2) · No, I pay my own (1099) · Some of each) is asked in setup and in Profile & settings (`Profile.payTaxes`, saved with the plan). Anything but "Yes" turns on estimated-tax tracking (periods from `estimatedTaxPeriod(today)`) and the tax-savings account suggestion, for any job type. "Some of each" asks "Tax withheld" per expected payment.
 - **Bank names suggest as you type**: up to three matches from a built-in list of common US banks, credit unions, card issuers, brokerages and loan servicers (`src/lib/institutions.ts`), ranked for the account type, plus "Other: “…”" for anything else. Nothing typed is sent anywhere; Plaid's institution search can replace the list later.
-- **Bills:** "Utilities (heat, electric, water)" and "Phone & internet" are separate types. Loans aren't a bill type or account type in setup: "Any loans?" (No/Yes) under "Your biggest bills" adds each loan (type, lender, what you owe, monthly payment, due day) as a not-counted loan account plus its monthly payment (mortgages file under housing).
+- **Bills:** "Utilities (heat, electric, water)" and "Phone & internet" are separate types. Loans aren't a bill type or account type in setup: "Any loans?" (No/Yes) under "Your biggest bills" adds each loan (type, lender, what you owe, monthly payment, due day) as a not-counted loan account plus its monthly payment (mortgages file under housing). Loans can also be added later: Account Details → Add an account → Loan (same fields; `loanParts()` in `src/lib/onboarding.ts`).
 - **Students are parked** (`FEATURES.students` in `src/lib/features.ts`, Nov 17, 2026). v1 is for freelance/gig workers and people who move on to a steady paycheck. Priya, the refund plan and "Student" in Edit profile are hidden; the code and its tests stay (tests use `ALL_DEMO_PROFILES`). Flip the flag to bring them back.
 - Default forecast view is **Checking**; "Checking + savings" is a toggle.
 
@@ -54,8 +55,7 @@ Settled decisions from UI iteration with the user. Read this before changing the
 ## Open items
 
 As of Nov 17, 2026 (v1 shipped; v2 due Dec 1):
-- Push hard pausing itself isn't shown anywhere since the Payday Plan footer was trimmed to one line; proposed: a hover note on the Payday Plan title.
-- Not built yet: the "How to read Runway" first-visit tour, retirement setup in onboarding (Account Details only), adding a loan outside setup.
+- Not built yet: the "How to read Runway" first-visit tour, retirement setup in onboarding (Account Details only).
 - The proposal no longer shows at "/" on Vercel (the app's front door does); it's at /proposal/v2.html. Revisit vercel.json if the root should be the proposal.
 
 - Education "moments" (#6): user is torn, discuss before building.

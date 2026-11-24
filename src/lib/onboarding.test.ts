@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accountGaps } from "./engine/gaps";
 import { forecastWithPlan, windfallSplits } from "./engine/plan";
-import { buildProfile, type OnboardingDraft } from "./onboarding";
+import { buildProfile, loanParts, type OnboardingDraft } from "./onboarding";
 
 const freelance: OnboardingDraft = {
   name: "Alex Rivera",
@@ -118,6 +118,23 @@ describe("first-time setup", () => {
       ["Nelnet student loan", "debt", -29_000, 20],
       ["Mortgage", "housing", -180_000, 1],
     ]);
+  });
+
+  it("adds a loan after setup the same way setup does, and the forecast pays it", () => {
+    const today = "2026-11-17";
+    const loan = { id: "l9", kind: "car" as const, lender: " Honda Financial ", balanceCents: 1_450_000, paymentCents: 41_200, dueDay: 5 };
+    const before = buildProfile(freelance, today);
+    const { account, bill } = loanParts(loan, today);
+    const after = { ...before, accounts: [...before.accounts, account!], recurringBills: [...before.recurringBills, bill!] };
+    const viaSetup = buildProfile({ ...freelance, loans: [loan] }, today);
+    expect(account).toEqual(viaSetup.accounts.find((a) => a.id === "l9"));
+    expect(bill).toEqual(viaSetup.recurringBills.find((b) => b.id === "loanpay-l9"));
+    expect(bill).toMatchObject({ name: "Honda Financial car loan", category: "debt", amountCents: -41_200, dayOfMonth: 5, essential: true });
+    // Three payments (Dec 5, Jan 5, Feb 5) land in the 12 weeks; what's owed isn't counted as cash.
+    const end = (p: typeof before) => forecastWithPlan(p).weeks.at(-1)!.base;
+    expect(end(before) - end(after)).toBe(3 * 41_200);
+    // No balance given: just the monthly payment.
+    expect(loanParts({ ...loan, balanceCents: 0 }, today).account).toBeUndefined();
   });
 
   it("widens the range for feast-or-famine income", () => {
