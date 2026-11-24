@@ -58,6 +58,10 @@ export const GLOSSARY = {
     title: "Money rules",
     body: "Your cash-flow policy: how hard the Payday Plan saves, how much cushion stays in checking, and how predictable your income is. Runway only moves money checking can spare, and Push hard pauses itself when cash gets tight. Planning settings, not financial advice.",
   },
+  plaidSandbox: {
+    title: "Bank data from Plaid",
+    body: "This demo's balances and transactions were pulled from Plaid's test bank (Plaid Sandbox) and read the same way a real connection is: transfers between your own accounts and card payments are found and left out of income and spending. It's sample data; no real bank is connected.",
+  },
   paydayAssumed: {
     title: "Assumes the Payday Plan",
     body: "These numbers assume you follow the Payday Plan: tax set aside from each client payment the day it lands, plus the suggested buffer, retirement and goal moves. Runway never moves money; if you skip a step, checking will run higher than shown and your savings lower.",

@@ -1,0 +1,637 @@
+{
+ "source": "plaid-sandbox",
+ "institution": "First Platypus Bank",
+ "fetchedAt": "2026-11-24T15:29:10.995Z",
+ "personaToday": "2026-11-13",
+ "accounts": [
+  {
+   "id": "o-stl",
+   "institution": "Nelnet",
+   "name": "Federal student loans",
+   "mask": "0458",
+   "type": "loan",
+   "tier": "excluded",
+   "balanceCents": -2260000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z"
+  },
+  {
+   "id": "o-sav",
+   "institution": "SoFi",
+   "name": "Savings",
+   "mask": "2118",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 680000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z",
+   "purpose": "emergency"
+  },
+  {
+   "id": "o-card",
+   "institution": "Capital One",
+   "name": "Quicksilver",
+   "mask": "5521",
+   "type": "credit_card",
+   "tier": "excluded",
+   "balanceCents": -340000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z",
+   "paysInFull": false,
+   "paymentDueDay": 26
+  },
+  {
+   "id": "o-chk",
+   "institution": "Wells Fargo",
+   "name": "Everyday Checking",
+   "mask": "6403",
+   "type": "checking",
+   "tier": "operating",
+   "balanceCents": 390000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z"
+  },
+  {
+   "id": "o-auto",
+   "institution": "Honda Financial",
+   "name": "Auto loan",
+   "mask": "7731",
+   "type": "loan",
+   "tier": "excluded",
+   "balanceCents": -1480000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z"
+  },
+  {
+   "id": "o-401k",
+   "institution": "Fidelity",
+   "name": "401(k)",
+   "mask": "9921",
+   "type": "investment",
+   "tier": "long_term",
+   "balanceCents": 290000,
+   "balanceAsOf": "2026-11-24T15:29:10.995Z"
+  }
+ ],
+ "transactions": [
+  {
+   "id": "oqawx9z7A7CNVD68xxWjcybvN5xJxdsoPm3Rk",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-13",
+   "amountCents": -756,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "pK4Wa9BeGeC5Q6W8llaGhnxv56a9aZFpqdxLJ",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-13",
+   "amountCents": -1787,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "LKXqgok989C7P4mGVVoyIxk3d1j9j8tkm5JPk",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-12",
+   "amountCents": -38500,
+   "merchant": "Honda Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "1N89PmRanaUxBmJz11ArhwXlrxZ1ZjHpa1w55",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": -781,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "MrXKEo8mkms8PoMw11R7TEwbazGDGxsL5ro9D",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": -1469,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Qxy39mqknkUVNZ9Xzzp7iy9EjVmbmoswnVdpL",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-06",
+   "amountCents": -1989,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "ZQRmde4J3JtB3W9VLLqzIZRlgaGXGLCevBjgn",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-06",
+   "amountCents": 235000,
+   "merchant": "Lumen Street Studios payroll",
+   "category": "Income"
+  },
+  {
+   "id": "eAnmb1pzZzfE1QvVLLmrIodNXmMjM3trXGwLX",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-06",
+   "amountCents": -20000,
+   "merchant": "Transfer to SoFi Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "gnqmvkg313ToprPVWWJBIBVjmP7E7oFEGJXgM",
+   "accountId": "o-sav",
+   "postedDate": "2026-11-06",
+   "amountCents": 20000,
+   "merchant": "Transfer from Everyday Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "7Zk98lKerehJGb9411rlfG95xWKvKrIdaqGgq",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-05",
+   "amountCents": -3220,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "NzXrAgE9W9SdNMlb77qeUG7m43R6RZIyzw1Wj",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -21500,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "P3VBmolwGwcRNZ9yjj7oixlGPZQVQdtonR47d",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -4807,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "jyz8wPWaoacWVkpvZZXGTkyqW9R3REU6je31d",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -654,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "47mJMGRPlPTvMknXmmlrt4m9zeLnLRuJKPxdv",
+   "accountId": "o-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -205000,
+   "merchant": "Wilshire Apartments",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "agDmo9ZljlcGyZ3Vbb7QT3oxWzwbw5fZvM97N",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-30",
+   "amountCents": -2576,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "dWbmG8LrQrCBDdaVLLRGIk94PLJaJMUJqp3Zw",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -5018,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "x4MQE5jJzJSD3lpZkkEot5MkDwrQr3h6ZbEnG",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-27",
+   "amountCents": -874,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "3j59QdRNmNhVyPJ3ppQwia3GE5NdN4sZLxaqa",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": -4307,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "8MX9WqrQzQtDmo8NggzvtydZvAVlVJsWRBywz",
+   "accountId": "o-card",
+   "postedDate": "2026-10-26",
+   "amountCents": 70000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "BGX3r9jm7muglJxDXX7WIjB6MPZwZJu41lGwb",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": -70000,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "zPLDn9eb3bS6RvpQGGK8fmeEnJ3o35hlKnGob",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-25",
+   "amountCents": -1442,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "6QD9odq7K7tgjnka77KeIRbkGmG8KLC85ynrp",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": 235000,
+   "merchant": "Lumen Street Studios payroll",
+   "category": "Income"
+  },
+  {
+   "id": "RdnxRoK9b9HXbwzoyyMBuq5bxAxJPpIaEB5zB",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": -2831,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "k9B8Jkl4g4tarwQvjjy9IaQ7WgWB31sLvXAxr",
+   "accountId": "o-sav",
+   "postedDate": "2026-10-23",
+   "amountCents": 20000,
+   "merchant": "Transfer from Everyday Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "vdQ8pANkKkHWznpv668mTNbd9v9aPGCqdEVor",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": -20000,
+   "merchant": "Transfer to SoFi Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "91X9GKzZBZIKj9yPXXBkSmAqevelajC465MlA",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-22",
+   "amountCents": -3593,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "yN18A57pBpUKx1ywJJoGSxPoeqelJZu4BlprE",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -29000,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "bknm8gMq7qiqxjeVLLDlT4xWQJQno7imedrgA",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": -1038,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "mRx8rbKPEPUWQAMveegNT168XxX9lEsgaW8Rq",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": -736,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "nld8BwrjWjSp3RDvMMwPuoG93g3mXbsA4ngPL",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": -5053,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "G9XNjoMm1mtAobPdgg3XIw8XJvJgG7i6dQRJV",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-18",
+   "amountCents": -4860,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "AAXBqpPmjmfBqX3lGGjyIZ8g3V3BXrf9md3RK",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-17",
+   "amountCents": -4951,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "WjnPKzx9r9hprqaXPPwBubBXvlvEPnu6VDqoa",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "8MX9WqrQzQtDmo8NggzvtydXPpPr8MiWBGev5",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-16",
+   "amountCents": -4205,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "EmXkavQ6Z6I6zQmaXXrbfPyjDEDJlki4N13Z3",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-16",
+   "amountCents": -731,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "gnqmvkg313ToprPVWWJBIBVeNzNA3WiEJwdjy",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-14",
+   "amountCents": 45000,
+   "merchant": "Venmo",
+   "category": "Transfer in"
+  },
+  {
+   "id": "oqawx9z7A7CNVD68xxWjcyb9mgmXP3iomzG41",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": -38500,
+   "merchant": "Honda Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "1N89PmRanaUxBmJz11ArhwXakRk364ip1xEbZ",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -20000,
+   "merchant": "Transfer to SoFi Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "JlX719pmomSJVEeyaaGdfJAkmzmdQ6FBP9wbK",
+   "accountId": "o-sav",
+   "postedDate": "2026-10-09",
+   "amountCents": 20000,
+   "merchant": "Transfer from Everyday Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "LKXqgok989C7P4mGVVoyIxkEnlnre7uk5Rdg9",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -1037,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "pK4Wa9BeGeC5Q6W8llaGhnxXRgRpqGCpdW89k",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": 235000,
+   "merchant": "Lumen Street Studios payroll",
+   "category": "Income"
+  },
+  {
+   "id": "MrXKEo8mkms8PoMw11R7TEwmdQdA43CLrEGb4",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-05",
+   "amountCents": -639,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "ZQRmde4J3JtB3W9VLLqzIZRWvwv59MfeBN9ne",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-03",
+   "amountCents": -21500,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "7Zk98lKerehJGb9411rlfG9en3nAXDUdqmr44",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -205000,
+   "merchant": "Wilshire Apartments",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "Qxy39mqknkUVNZ9Xzzp7iy9J868lNGiwVJRrp",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -890,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "eAnmb1pzZzfE1QvVLLmrIodWpVpblBsrGzeyM",
+   "accountId": "o-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -930,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "jyz8wPWaoacWVkpvZZXGTkyz7J7ejps6eBlok",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-30",
+   "amountCents": -817,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "P3VBmolwGwcRNZ9yjj7oixlW8L8aXeuoR9VEn",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-28",
+   "amountCents": -4594,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "NzXrAgE9W9SdNMlb77qeUG7LvVvaX9UywgkLw",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-27",
+   "amountCents": -6353,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "47mJMGRPlPTvMknXmmlrt4m8AVAqXaiJPZ48z",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-26",
+   "amountCents": -645,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "VPJNlr39K9SrK7dqzzlLtVXWLwB4z7i9rwN6W",
+   "accountId": "o-card",
+   "postedDate": "2026-09-26",
+   "amountCents": 62000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "agDmo9ZljlcGyZ3Vbb7QT3ovpRpVkyiZMzVp4",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-26",
+   "amountCents": -62000,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "3j59QdRNmNhVyPJ3ppQwia3oqDq7kBsZxB5GA",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-25",
+   "amountCents": -20000,
+   "merchant": "Transfer to SoFi Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "5e89L6ljqjIGa5bdjjqwTDqbvzvRjMC5mWjxE",
+   "accountId": "o-sav",
+   "postedDate": "2026-09-25",
+   "amountCents": 20000,
+   "merchant": "Transfer from Everyday Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "dWbmG8LrQrCBDdaVLLRGIk96vzvXBxsJpmroM",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-25",
+   "amountCents": 235000,
+   "merchant": "Lumen Street Studios payroll",
+   "category": "Income"
+  },
+  {
+   "id": "x4MQE5jJzJSD3lpZkkEot5MENGNAZxU6bqLmz",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-25",
+   "amountCents": -1627,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "BGX3r9jm7muglJxDXX7WIjB4momqgxc4lQVqP",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-24",
+   "amountCents": -615,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "zPLDn9eb3bS6RvpQGGK8fme8LMLBKdClnz6Dv",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-24",
+   "amountCents": -10400,
+   "merchant": "LADWP",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "rzPmj9xZbZSgl4NVWWwQIMblpApmX9f7znNLv",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-23",
+   "amountCents": -1745,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "KqXlpZomgmCKPeQV994aSzyGLNLKEetRQLrgx",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -1682,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lv3yqdkN8NU1zQA8ZZX4sdlBPePXNDFpxk61o",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-20",
+   "amountCents": -29000,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "qrk8N93QnQsmQ8avll1eUMejDQD45Gfg3ZB8K",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-20",
+   "amountCents": -3957,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "JlX719pmomSJVEeyaaGdfJAkmzmdQ6FBP9wpX",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-19",
+   "amountCents": -4527,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "k9B8Jkl4g4tarwQvjjy9IaQ7WgWB31sLvXArD",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-19",
+   "amountCents": -657,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "5e89L6ljqjIGa5bdjjqwTDqbvzvRjMC5mWjzQ",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-18",
+   "amountCents": -728,
+   "merchant": "Alfred Coffee",
+   "category": "Food & drink"
+  },
+  {
+   "id": "waZ8gJPoroiqWwEv88epTJKvM8Mja9FP85KAm",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-18",
+   "amountCents": -5740,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "VPJNlr39K9SrK7dqzzlLtVXWPgPBqEc9rwNbd",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "DbXdxVevQvIG83m4ggQDTPvXE9ENobi3MkGma",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-16",
+   "amountCents": -3466,
+   "merchant": "H Mart",
+   "category": "Food & drink"
+  },
+  {
+   "id": "X7JjzBd9k9ToXR4G551jIX6Lb9bB1eCba38pq",
+   "accountId": "o-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -1087,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  }
+ ]
+}

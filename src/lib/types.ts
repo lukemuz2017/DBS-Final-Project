@@ -27,6 +27,8 @@ export interface Account {
    */
   paysInFull?: boolean;
   connectedAt?: string; // set when added through the (demo) connect flow
+  /** Set when balances and transactions come from a bank connection, e.g. "Plaid Sandbox". */
+  syncedVia?: string;
 }
 
 /** One expected payment from an income stream. */

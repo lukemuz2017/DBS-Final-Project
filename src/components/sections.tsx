@@ -143,6 +143,7 @@ export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a b
                           {g.id === "cash" && <InfoTip term={TIER_TERM[a.tier]}>{TIER[a.tier]}</InfoTip>}
                           {a.type === "credit_card" && <span>{a.paysInFull === false ? "Carrying a balance" : "Paid in full"}{a.paymentDueDay ? ` · due the ${ordinal(a.paymentDueDay)}` : ""}</span>}
                           {ageDays >= 3 ? <Chip tone="tight">Last synced {ageDays} days ago</Chip> : a.connectedAt ? <Chip tone="accent">Just connected</Chip> : null}
+                          {a.syncedVia && <InfoTip term="plaidSandbox">via {a.syncedVia}</InfoTip>}
                         </div>
                       </div>
                       <span className="flex shrink-0 items-center gap-1">
