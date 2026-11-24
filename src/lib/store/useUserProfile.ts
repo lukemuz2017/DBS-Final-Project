@@ -16,7 +16,7 @@ import { planDataOf, PLAN_SCHEMA_VERSION, profileColumns, todayIn, toProfile, va
 import type { BankOps, ProfileStore } from "./types";
 
 /** How far back synced transactions are loaded into the app (all of it stays in the database). */
-const TRANSACTION_DAYS = 120;
+const TRANSACTION_DAYS = 60;
 
 /** Synced accounts and recent transactions (RLS: only this user's rows). Missing tables count as none. */
 async function loadBank(supabase: SupabaseClient, today: string): Promise<{ accounts: Account[]; transactions: Transaction[] }> {
