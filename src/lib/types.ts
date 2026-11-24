@@ -151,6 +151,39 @@ export interface Profile {
   payTaxes?: "withheld" | "self" | "mixed";
   /** The user's money rules (savings style, cushion, ...). Missing fields use DEFAULT_RULES. */
   rules?: Partial<MoneyRules>;
+  /** Payday Plan splits the user accepted, what actually landed, and the transfers they've made. */
+  paydays?: PaydayDecision[];
+}
+
+/** The parts of a Payday Plan split. */
+export type PaydayLegKind = "tax" | "keep" | "buffer" | "retirement" | "goals" | "spend";
+
+/** Where money actually landed for an expected payment. */
+export interface PaydayReceipt {
+  date: string;
+  amountCents: number;
+  accountId: string;
+  /** The bank transaction (Plaid) or the one "I got paid" added. */
+  transactionId?: string;
+  /** "you": marked by hand ("I got paid"); "bank": matched in bank data. */
+  source: "you" | "bank";
+}
+
+/**
+ * A Payday Plan split the user accepted (or adjusted, then accepted) for one expected
+ * payment, keyed by `${streamId}@${expectedDate}`. Saved with the plan.
+ */
+export interface PaydayDecision {
+  key: string;
+  /** The payment amount the split was accepted for. */
+  basisCents: number;
+  legs: { kind: PaydayLegKind; amountCents: number; toAccountId?: string }[];
+  adjusted: boolean;
+  acceptedAt: string;
+  /** Set by "I got paid" or by confirming a bank match; a bank match is otherwise derived. */
+  receipt?: PaydayReceipt;
+  /** Transfers the user ticked off: leg kind → date. (Transfers seen in bank data are derived.) */
+  done: Partial<Record<PaydayLegKind, string>>;
 }
 
 export type SavingsStyle = "safe" | "balanced" | "push";

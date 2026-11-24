@@ -1,0 +1,275 @@
+// What actually happened, next to what the forecast expected. Pure and deterministic.
+//
+// 1. Incoming cash: each expected payment is matched to the deposit that paid it (bank
+//    data via Plaid, or the user's "I got paid"). Received payments leave the forecast,
+//    because the balance already holds the money; that's what keeps it from counting twice.
+// 2. The Payday Plan checklist: for a split the user accepted, the transfers still to make.
+//    Money that already sits in the right account isn't a transfer. A transfer is done
+//    when the user ticks it (typed-in accounts) or when the bank shows it (synced ones).
+//
+// No imports from forecast.ts at runtime: forecast.ts and plan.ts call into this module.
+
+import { addDays, daysBetween } from "../format";
+import type { Account, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, Transaction } from "../types";
+
+export const paymentKey = (streamId: string, expectedDate: string) => `${streamId}@${expectedDate}`;
+
+/** How far back expected payments are checked against bank data. */
+export const LOOKBACK_DAYS = 60;
+/** A deposit can come a few days early, or a couple of weeks late. */
+const EARLY_DAYS = 5;
+const LATE_DAYS = 14;
+/** A transfer for a checklist step shows up in the bank within this many days of the payment. */
+const STEP_DAYS = 10;
+/** Deposits smaller than this aren't worth flagging as "not projected". */
+const UNPROJECTED_MIN_CENTS = 10_000;
+
+export interface ExpectedItem {
+  key: string;
+  streamId: string;
+  streamName: string;
+  label: string;
+  expectedDate: string;
+  earliestDate: string;
+  latestDate: string;
+  amountCents: number;
+  spreadCents: number;
+  taxWithheld: boolean;
+}
+
+export interface IncomingItem extends ExpectedItem {
+  status: "waiting" | "received" | "overdue";
+  receipt?: PaydayReceipt;
+  /** Received minus expected (negative = short). */
+  diffCents?: number;
+  /** Days after the expected date it landed (negative = early). */
+  daysLate?: number;
+}
+
+export interface Incoming {
+  items: IncomingItem[];
+  /** Money in that no expected payment accounts for (since Runway started projecting). */
+  unprojected: Transaction[];
+}
+
+export const operatingAccount = (p: Profile): Account | undefined => p.accounts.find((a) => a.tier === "operating");
+export const decisionFor = (p: Profile, key: string): PaydayDecision | undefined => p.paydays?.find((d) => d.key === key);
+
+const STOP = new Set(["the", "and", "llc", "inc", "co", "corp", "ltd", "payment", "payments", "pay", "for", "from", "client"]);
+const tokens = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP.has(w));
+
+/** Does a bank description name this income source? ("Halden Media LLC" ~ "Halden Magazine") */
+export function namesMatch(description: string, streamName: string): boolean {
+  const have = new Set(tokens(description));
+  return tokens(streamName).some((w) => have.has(w));
+}
+
+export function expectedItems(p: Profile): ExpectedItem[] {
+  const from = addDays(p.today, -LOOKBACK_DAYS);
+  return p.incomeStreams.flatMap((s) =>
+    s.payments
+      .filter((pay) => (pay.latestDate ?? pay.expectedDate) >= from)
+      .map((pay) => ({
+        key: paymentKey(s.id, pay.expectedDate),
+        streamId: s.id,
+        streamName: s.name,
+        label: pay.label ?? s.name,
+        expectedDate: pay.expectedDate,
+        earliestDate: pay.earliestDate ?? pay.expectedDate,
+        latestDate: pay.latestDate ?? pay.expectedDate,
+        amountCents: pay.amountCents,
+        spreadCents: s.amountSpreadCents,
+        taxWithheld: s.taxWithheld,
+      })),
+  );
+}
+
+const cache = new WeakMap<Profile, Incoming>();
+
+export function incoming(p: Profile): Incoming {
+  let r = cache.get(p);
+  if (!r) {
+    r = buildIncoming(p);
+    cache.set(p, r);
+  }
+  return r;
+}
+
+function buildIncoming(p: Profile): Incoming {
+  const expected = expectedItems(p).sort((a, b) => (a.expectedDate < b.expectedDate ? -1 : a.expectedDate > b.expectedDate ? 1 : a.key < b.key ? -1 : 1));
+  const cash = new Set(p.accounts.filter((a) => a.type === "checking" || a.type === "savings").map((a) => a.id));
+  const deposits = p.transactions.filter((t) => t.amountCents > 0 && !t.isInternalTransfer && cash.has(t.accountId) && t.postedDate <= p.today);
+  const used = new Set<string>();
+  // Receipts the user recorded or confirmed come first, and their transactions are taken.
+  for (const d of p.paydays ?? []) if (d.receipt?.transactionId) used.add(d.receipt.transactionId);
+
+  const items: IncomingItem[] = expected.map((e) => {
+    const stored = decisionFor(p, e.key)?.receipt;
+    if (stored) return received(e, stored);
+    const from = addDays(e.earliestDate, -EARLY_DAYS);
+    const to = addDays(e.latestDate, LATE_DAYS);
+    const tolerance = Math.max(e.spreadCents, Math.round(e.amountCents * 0.15));
+    const best = deposits
+      .filter((t) => !used.has(t.id) && t.postedDate >= from && t.postedDate <= to)
+      .map((t) => ({ t, name: namesMatch(t.merchant, e.streamName), off: Math.abs(t.amountCents - e.amountCents), days: Math.abs(daysBetween(e.expectedDate, t.postedDate)) }))
+      .filter((c) => c.name || c.off <= tolerance)
+      .sort((a, b) => Number(b.name) - Number(a.name) || a.days - b.days || a.off - b.off || (a.t.id < b.t.id ? -1 : 1))[0];
+    if (best) {
+      used.add(best.t.id);
+      return received(e, { date: best.t.postedDate, amountCents: best.t.amountCents, accountId: best.t.accountId, transactionId: best.t.id, source: "bank" });
+    }
+    return { ...e, status: p.today > e.latestDate ? "overdue" : "waiting" };
+  });
+
+  // Only flag deposits from when Runway was already expecting payments; older history
+  // (before the user set anything up) was never projected.
+  const since = expected.length ? expected.map((e) => addDays(e.earliestDate, -EARLY_DAYS)).reduce((a, b) => (a < b ? a : b)) : p.today;
+  const floor = addDays(p.today, -LOOKBACK_DAYS);
+  const unprojected = deposits.filter((t) => !used.has(t.id) && t.amountCents >= UNPROJECTED_MIN_CENTS && t.postedDate >= (since > floor ? since : floor));
+  return { items, unprojected };
+}
+
+function received(e: ExpectedItem, r: PaydayReceipt): IncomingItem {
+  return { ...e, status: "received", receipt: r, diffCents: r.amountCents - e.amountCents, daysLate: daysBetween(e.expectedDate, r.date) };
+}
+
+/** Expected payments that already landed: the forecast drops them (the balance has the money). */
+export function receivedKeys(p: Profile): Set<string> {
+  return new Set(incoming(p).items.filter((i) => i.status === "received").map((i) => i.key));
+}
+
+/**
+ * How long a payment that landed without an accepted split is still split (and its moves
+ * assumed). After that, the assumption ends; an accepted split's checklist never expires.
+ */
+export const RECENT_DAYS = 14;
+
+/** Untaxed payments that landed in the last two weeks: the Payday Plan still splits them. */
+export function recentlyLanded(p: Profile): IncomingItem[] {
+  const since = addDays(p.today, -RECENT_DAYS);
+  return incoming(p).items.filter((i) => i.status === "received" && !i.taxWithheld && i.receipt!.date >= since);
+}
+
+// ---------------------------------------------------------------------------
+// The checklist for an accepted split.
+
+export interface ChecklistStep {
+  kind: PaydayLegKind;
+  amountCents: number;
+  fromAccountId: string;
+  toAccountId: string;
+  /**
+   * todo: still to do. waiting: ticked, but the bank (synced account) hasn't shown it yet.
+   * done: ticked on typed-in accounts (balances were moved). seen: the bank shows it.
+   */
+  status: "todo" | "waiting" | "done" | "seen";
+  transactionId?: string;
+}
+
+export interface Checklist {
+  /** The account the money lands in (or landed in). */
+  landsIn: string;
+  receipt?: PaydayReceipt;
+  steps: ChecklistStep[];
+  /** What landed differs from what the split was accepted for: re-accept before moving money. */
+  paused?: { receivedCents: number; basisCents: number };
+}
+
+/** Where a leg's money belongs: its own account, or checking for "keep" and "spend". */
+export function legDestination(p: Profile, leg: PaydayDecision["legs"][number]): string | undefined {
+  return leg.kind === "keep" || leg.kind === "spend" ? operatingAccount(p)?.id : leg.toAccountId;
+}
+
+export function checklist(p: Profile, d: PaydayDecision): Checklist {
+  const item = incoming(p).items.find((i) => i.key === d.key);
+  const receipt = item?.receipt ?? d.receipt;
+  const landsIn = receipt?.accountId ?? operatingAccount(p)?.id ?? "";
+  const synced = new Set(p.accounts.filter((a) => a.connectionId || a.syncedVia).map((a) => a.id));
+  const used = new Set<string>();
+  const steps: ChecklistStep[] = [];
+  for (const leg of d.legs) {
+    const to = legDestination(p, leg);
+    // Already where it belongs (keep/spend landing in checking), or nowhere to send it.
+    if (leg.amountCents <= 0 || !to || to === landsIn) continue;
+    const seen = receipt ? seenInBank(p, receipt, landsIn, to, leg.amountCents, used) : undefined;
+    if (seen) used.add(seen.id);
+    const ticked = d.done[leg.kind];
+    const status: ChecklistStep["status"] = seen ? "seen" : ticked ? (synced.has(landsIn) || synced.has(to) ? "waiting" : "done") : "todo";
+    steps.push({ kind: leg.kind, amountCents: leg.amountCents, fromAccountId: landsIn, toAccountId: to, status, transactionId: seen?.id });
+  }
+  const paused = receipt && receipt.amountCents !== d.basisCents ? { receivedCents: receipt.amountCents, basisCents: d.basisCents } : undefined;
+  return { landsIn, receipt, steps, paused };
+}
+
+/** A transfer out of the receiving account for this amount (±$1), soon after the payment landed. */
+function seenInBank(p: Profile, r: PaydayReceipt, from: string, to: string, cents: number, used: Set<string>): Transaction | undefined {
+  const until = addDays(r.date, STEP_DAYS);
+  const near = (t: Transaction) => t.postedDate >= r.date && t.postedDate <= until && !used.has(t.id);
+  return p.transactions.find(
+    (t) =>
+      t.accountId === from &&
+      near(t) &&
+      Math.abs(-t.amountCents - cents) <= 100 &&
+      (t.isInternalTransfer || p.transactions.some((u) => u.accountId === to && near(u) && Math.abs(u.amountCents - cents) <= 100)),
+  );
+}
+
+/** A move the forecast should still assume: from a received payment's checklist, not yet reflected in balances. */
+export interface PendingMove {
+  key: string;
+  kind: PaydayLegKind;
+  amountCents: number;
+  fromAccountId: string;
+  toAccountId: string;
+}
+
+/**
+ * Every decision that applies: the user's, plus, for untaxed payments that landed before
+ * a split was accepted, an implicit one with just the tax set-aside. The forecast always
+ * assumes tax is set aside the day money lands; this keeps that true after it lands.
+ */
+export function effectiveDecisions(p: Profile): PaydayDecision[] {
+  const own = p.paydays ?? [];
+  const taxTo = p.tax?.reserveAccountId;
+  if (!p.tax || !taxTo) return own;
+  const pct = p.tax.setAsidePct;
+  const implicit = recentlyLanded(p)
+    .filter((i) => !own.some((d) => d.key === i.key))
+    .map((i): PaydayDecision => {
+      const amount = i.receipt!.amountCents;
+      return { key: i.key, basisCents: amount, legs: [{ kind: "tax", amountCents: Math.round((amount * pct) / 100 / 1000) * 1000, toAccountId: taxTo }], adjusted: false, acceptedAt: "", done: {} };
+    });
+  return [...own, ...implicit];
+}
+
+/**
+ * Moves still to come for payments that already landed. "todo" and "waiting" count (the
+ * balances don't show them yet); "done" (balances moved by hand) and "seen" (in the bank)
+ * don't. A paused checklist still assumes the accepted split until it's re-accepted.
+ */
+export function pendingMoves(p: Profile): PendingMove[] {
+  const keys = receivedKeys(p);
+  return effectiveDecisions(p)
+    .filter((d) => keys.has(d.key))
+    .flatMap((d) =>
+      checklist(p, d)
+        .steps.filter((s) => s.status === "todo" || s.status === "waiting")
+        .map((s) => ({ key: d.key, kind: s.kind, amountCents: s.amountCents, fromAccountId: s.fromAccountId, toAccountId: s.toAccountId })),
+    );
+}
+
+/** Accepted splits for payments that haven't landed yet: these replace the computed split. */
+export function acceptedUpcoming(p: Profile): Map<string, PaydayDecision> {
+  const keys = receivedKeys(p);
+  return new Map((p.paydays ?? []).filter((d) => !keys.has(d.key)).map((d) => [d.key, d]));
+}
+
+/** Days since a received payment landed with steps still to do (for the reminder). */
+export function overdueSteps(p: Profile): { key: string; label: string; receipt: PaydayReceipt; todo: number; days: number }[] {
+  const items = new Map(incoming(p).items.map((i) => [i.key, i]));
+  return effectiveDecisions(p)
+    .map((d) => ({ d, item: items.get(d.key) }))
+    .filter((x) => x.item?.status === "received" && x.item.receipt)
+    .map(({ d, item }) => ({ key: d.key, label: item!.streamName, receipt: item!.receipt!, todo: checklist(p, d).steps.filter((s) => s.status === "todo").length, days: daysBetween(item!.receipt!.date, p.today) }))
+    .filter((x) => x.todo > 0);
+}

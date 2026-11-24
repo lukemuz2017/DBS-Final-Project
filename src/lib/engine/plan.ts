@@ -10,8 +10,9 @@
 // SEP and Solo 401(k) total $72,000. Federal grad Direct Unsubsidized 2026-27: 8.07%.
 
 import { addDays, ceilHundred, daysBetween, fmtDate } from "../format";
-import type { Goal, Profile, RecurringBill } from "../types";
-import { coverOrder, forecast, HORIZON_WEEKS, type CashEvent, type Forecast } from "./forecast";
+import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, RecurringBill } from "../types";
+import { acceptedUpcoming, decisionFor, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
+import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
 import { goalPace } from "./goals";
 import { pauseToBalanced, resolveRules, type ResolvedRules } from "./rules";
 
@@ -95,9 +96,12 @@ export function safePay(p: Profile): SafePay {
 //    The dashboard's forecast then assumes the plan is followed (forecastWithPlan).
 
 export interface SplitLeg {
-  kind: "tax" | "keep" | "buffer" | "retirement" | "goals" | "spend";
+  kind: PaydayLegKind;
   label: string;
+  /** Display name of the account the money goes to. */
   account?: string;
+  /** The account the money goes to ("keep" and "spend" stay in checking). */
+  toAccountId?: string;
   amountCents: number;
 }
 
@@ -106,6 +110,12 @@ export interface WindfallSplit {
   amountCents: number;
   legs: SplitLeg[];
   note?: string;
+  /** The expected payment's key (`${streamId}@${expectedDate}`). */
+  key?: string;
+  /** Set when the user accepted (or adjusted and accepted) this split: its amounts are used. */
+  accepted?: PaydayDecision;
+  /** Set when the payment already landed (it's split as of tomorrow). */
+  receipt?: PaydayReceipt;
 }
 
 export interface PaydayPlan {
@@ -187,9 +197,23 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
   const goalsAccountId = goalAccounts.length === 1 ? goalAccounts[0] : undefined;
   const goalsByMonth = new Map<string, number>();
 
-  const incomes = base.events
-    .filter((e) => e.kind === "income" && e.included.base && untaxed.has(e.sourceId) && e.amount.base >= 50_000)
-    .sort((a, b) => (a.date.base < b.date.base ? -1 : 1));
+  // Payments that landed recently are split too, as of tomorrow (the money is already in
+  // the balance, so they're not income events; only their moves are planned).
+  const tomorrowDate = addDays(p.today, 1);
+  const landed: CashEvent[] = recentlyLanded(p)
+    .filter((i) => i.receipt!.amountCents >= 50_000)
+    .map((i) => {
+      const amt = i.receipt!.amountCents;
+      return {
+        id: `landed-${i.key}`, sourceId: i.streamId, kind: "income" as const, label: i.label, sourceName: i.streamName, paymentKey: i.key,
+        date: { low: tomorrowDate, base: tomorrowDate, high: tomorrowDate }, amount: { low: amt, base: amt, high: amt }, included: { low: true, base: true, high: true },
+      };
+    });
+  const landedIds = new Set(landed.map((e) => e.id));
+  const incomes = [
+    ...landed,
+    ...base.events.filter((e) => e.kind === "income" && e.included.base && untaxed.has(e.sourceId) && e.amount.base >= 50_000),
+  ].sort((a, b) => (a.date.base < b.date.base ? -1 : a.date.base > b.date.base ? 1 : 0));
 
   // Past the last big payment Runway knows about, the forecast only has money going
   // out, so judging room there would block savings for anyone with irregular income.
@@ -232,36 +256,65 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     };
   };
 
+  // Splits the user accepted: their amounts (and accounts) replace the computed ones.
+  const accepted = acceptedUpcoming(p);
+  // Landed payments use the user's accepted split if there is one; its moves are the
+  // checklist's pending moves (added below), so they aren't planned a second time.
+  const decided = (e: CashEvent) => (e.paymentKey ? (landedIds.has(e.id) ? decisionFor(p, e.paymentKey) : accepted.get(e.paymentKey)) : undefined);
+  const movesPlannedElsewhere = (e: CashEvent) => landedIds.has(e.id) && Boolean(e.paymentKey && decisionFor(p, e.paymentKey));
+  const legOf = (d: PaydayDecision, k: PaydayLegKind) => d.legs.find((l) => l.kind === k);
+  // Payments that already landed, with moves still to make: assumed tomorrow.
+  const tomorrow = addDays(p.today, 1);
+  for (const m of pendingMoves(p).filter((x) => x.kind !== "tax" && x.kind !== "spend")) {
+    const ev = pendingMoveEvent(p, m, tomorrow);
+    if (ev) moves.push(ev);
+  }
+
   // Pass 1, payment by payment: tax, buffer, retirement, goals.
   const steps = incomes.map((e) => {
     const r = room(e, moves);
     const amount = e.amount.base;
-    const tax = round10((amount * p.tax!.setAsidePct) / 100);
-    let left = amount - tax;
-    const free = left;
-
-    const buffer = bufferAccount ? floor10(Math.min(round10((free * rules.bufferPct) / 100), bufferGap, left, r.low)) : 0;
-    bufferGap -= buffer;
-    left -= buffer;
-    const retirement = ret ? floor10(Math.min(round10((free * rules.retirementPct) / 100), retirementRoom, r.base - buffer, left)) : 0;
-    retirementRoom -= retirement;
-    left -= retirement;
+    const d = decided(e);
     const month = e.date.base.slice(0, 7);
-    // Push hard saves ahead of the goal's pace.
-    const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
-    const toGoals = goals.length ? floor10(Math.min(round10(monthLeft), goalRoom, r.low - buffer - retirement, left)) : 0;
+    let tax: number, buffer: number, retirement: number, toGoals: number;
+    if (d) {
+      tax = legOf(d, "tax")?.amountCents ?? 0;
+      buffer = legOf(d, "buffer")?.amountCents ?? 0;
+      retirement = legOf(d, "retirement")?.amountCents ?? 0;
+      toGoals = legOf(d, "goals")?.amountCents ?? 0;
+    } else {
+      tax = round10((amount * p.tax!.setAsidePct) / 100);
+      const free = amount - tax;
+      let left = free;
+      buffer = bufferAccount ? floor10(Math.min(round10((free * rules.bufferPct) / 100), bufferGap, left, r.low)) : 0;
+      left -= buffer;
+      retirement = ret ? floor10(Math.min(round10((free * rules.retirementPct) / 100), retirementRoom, r.base - buffer, left)) : 0;
+      left -= retirement;
+      // Push hard saves ahead of the goal's pace.
+      const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
+      toGoals = goals.length ? floor10(Math.min(round10(monthLeft), goalRoom, r.low - buffer - retirement, left)) : 0;
+    }
+    bufferGap -= buffer;
+    retirementRoom -= retirement;
     goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
     goalRoom -= toGoals;
-    left -= toGoals;
+    const left = Math.max(0, amount - tax - buffer - retirement - toGoals);
 
-    moves.push(
-      ...[
-        buffer > 0 && move(e, "buffer", `Buffer top-up → ${accountName(p, bufferAccount?.id)}`, buffer, bufferAccount?.id, true),
-        retirement > 0 && move(e, "retirement", `Retirement → ${accountName(p, ret?.accountId) ?? "retirement"}`, retirement, ret?.accountId, false),
-        toGoals > 0 && move(e, "goals", `${goalLabel} → ${accountName(p, goalsAccountId) ?? "goal savings"}`, toGoals, goalsAccountId, true),
-      ].filter((x): x is CashEvent => Boolean(x)),
-    );
-    return { e, amount, tax, buffer, retirement, toGoals, left, lowDate: r.lowDate };
+    const to = {
+      buffer: d ? legOf(d, "buffer")?.toAccountId : bufferAccount?.id,
+      retirement: d ? legOf(d, "retirement")?.toAccountId : ret?.accountId,
+      goals: d ? legOf(d, "goals")?.toAccountId : goalsAccountId,
+    };
+    if (!movesPlannedElsewhere(e)) {
+      moves.push(
+        ...[
+          buffer > 0 && move(e, "buffer", `Buffer top-up → ${accountName(p, to.buffer)}`, buffer, to.buffer, true),
+          retirement > 0 && move(e, "retirement", `Retirement → ${accountName(p, to.retirement) ?? "retirement"}`, retirement, to.retirement, false),
+          toGoals > 0 && move(e, "goals", `${goalLabel} → ${accountName(p, to.goals) ?? "goal savings"}`, toGoals, to.goals, true),
+        ].filter((x): x is CashEvent => Boolean(x)),
+      );
+    }
+    return { e, d, amount, tax, buffer, retirement, toGoals, left, to, lowDate: r.lowDate };
   });
 
   // Pass 2, after every saving step is planned: spending comes last, and must be safe in
@@ -269,16 +322,18 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
   const spent: CashEvent[] = [];
   const splits = steps.map((s) => {
     const r = room(s.e, [...moves, ...spent]);
-    const spend = floor10(Math.min(s.left, r.low));
+    const spend = s.d ? Math.min(s.left, legOf(s.d, "spend")?.amountCents ?? 0) : floor10(Math.min(s.left, r.low));
     if (spend > 0) spent.push({ ...move(s.e, "spend", "Spending from this payment", spend, undefined, false), fromPlan: false });
     const keep = s.left - spend;
+    const checkingId = operatingAccount(p)?.id;
+    const taxTo = s.d ? legOf(s.d, "tax")?.toAccountId ?? p.tax!.reserveAccountId : p.tax!.reserveAccountId;
 
     const legs: SplitLeg[] = [
-      { kind: "tax" as const, label: "Tax set-aside", account: accountName(p, p.tax!.reserveAccountId), amountCents: s.tax },
-      { kind: "keep" as const, label: "Keep for upcoming bills", account: accountName(p, p.accounts.find((a) => a.tier === "operating")?.id), amountCents: keep },
-      { kind: "buffer" as const, label: "Top up your buffer", account: accountName(p, bufferAccount?.id), amountCents: s.buffer },
-      { kind: "retirement" as const, label: "Retirement", account: accountName(p, ret?.accountId), amountCents: s.retirement },
-      { kind: "goals" as const, label: goalLabel, account: accountName(p, goalsAccountId), amountCents: s.toGoals },
+      { kind: "tax" as const, label: "Tax set-aside", account: accountName(p, taxTo), toAccountId: taxTo, amountCents: s.tax },
+      { kind: "keep" as const, label: "Keep for upcoming bills", account: accountName(p, checkingId), toAccountId: checkingId, amountCents: keep },
+      { kind: "buffer" as const, label: "Top up your buffer", account: accountName(p, s.to.buffer), toAccountId: s.to.buffer, amountCents: s.buffer },
+      { kind: "retirement" as const, label: "Retirement", account: accountName(p, s.to.retirement), toAccountId: s.to.retirement, amountCents: s.retirement },
+      { kind: "goals" as const, label: goalLabel, account: accountName(p, s.to.goals), toAccountId: s.to.goals, amountCents: s.toGoals },
       { kind: "spend" as const, label: "Yours to spend", amountCents: spend },
     ].filter((l) => l.amountCents > 0);
 
@@ -291,7 +346,8 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
           : spend === 0 && keep > 0
             ? "Nothing extra to spend yet: the low case still needs the rest for the weeks ahead."
             : undefined;
-    return { event: s.e, amountCents: s.amount, legs, note };
+    const receipt = landedIds.has(s.e.id) ? recentlyLanded(p).find((i) => i.key === s.e.paymentKey)?.receipt : undefined;
+    return { event: s.e, amountCents: s.amount, legs, note: s.d ? undefined : note, key: s.e.paymentKey, accepted: s.d, receipt };
   });
 
   return { splits, events: moves, lookahead: lastLow > addDays(p.today, 28) ? lastLow : addDays(p.today, 28), rules };

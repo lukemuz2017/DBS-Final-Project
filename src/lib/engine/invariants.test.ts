@@ -10,7 +10,8 @@
 import { describe, expect, it } from "vitest";
 import { ALL_DEMO_PROFILES } from "../demo";
 import { addDays } from "../format";
-import type { Profile, SavingsStyle, Transaction } from "../types";
+import type { Account, Profile, SavingsStyle, Transaction } from "../types";
+import { receivedKeys } from "./actuals";
 import { forecast, type CashEvent, type Forecast } from "./forecast";
 import { forecastWithPlan, paydayPlan } from "./plan";
 import { everydaySpending } from "./spending";
@@ -129,8 +130,68 @@ describe.each(ALL_DEMO_PROFILES.map((p) => ({ name: p.slug, p })))("spending fro
   });
 });
 
-describe("planned vs. actual moves (Plaid)", () => {
-  it.todo("a Payday Plan move that shows up as a real transfer replaces the planned move: the forecast is unchanged, not doubled");
-  it.todo("a client payment that shows up in bank data replaces its expected payment instead of adding to it");
-  it.todo("a card payment seen in bank data replaces the scheduled card payment");
+describe("planned vs. actual: money that already moved is never counted again", () => {
+  // Nov 19. Halden's $1,800 is expected tomorrow. Checking $5,000, tax savings, an emergency fund.
+  const KEY = "halden@2026-11-20";
+  const acct = (id: string, type: Account["type"], tier: Account["tier"], balanceCents: number, extra: Partial<Account> = {}): Account => ({
+    id, institution: "Bank", name: id, mask: "", type, tier, balanceCents, balanceAsOf: "2026-11-19T00:00:00Z", ...extra,
+  });
+  const base: Profile = {
+    ...ALL_DEMO_PROFILES[0],
+    today: "2026-11-19",
+    accounts: [acct("chk", "checking", "operating", 500_000), acct("tax", "savings", "reserve", 100_000), acct("emg", "savings", "reserve", 0, { purpose: "emergency" })],
+    incomeStreams: [{ id: "halden", name: "Halden Magazine", kind: "freelance_client", cadence: "irregular", confidence: "certain", amountSpreadCents: 0, taxWithheld: false, summary: "", payments: [{ expectedDate: "2026-11-20", earliestDate: "2026-11-18", latestDate: "2026-11-28", amountCents: 180_000 }] }],
+    recurringBills: [],
+    plannedEvents: [],
+    goals: [],
+    retirement: undefined,
+    transactions: [],
+    spending: { weeklyMeanCents: 30_000, weeklySdCents: 5_000 },
+    tax: { setAsidePct: 30, receivedThisPeriodCents: 0, periodLabel: "Sep 1 – Dec 31, 2026", periodEnd: "2026-12-31", dueDate: "2027-01-15", reserveAccountId: "tax", note: "" },
+    paydays: [],
+  };
+  const accepted = { key: KEY, basisCents: 180_000, adjusted: false, acceptedAt: "2026-11-15", done: {}, legs: [{ kind: "tax" as const, amountCents: 54_000, toAccountId: "tax" }, { kind: "keep" as const, amountCents: 100_000 }, { kind: "buffer" as const, amountCents: 26_000, toAccountId: "emg" }] };
+  const balance = (p: Profile, id: string, delta: number): Profile => ({ ...p, accounts: p.accounts.map((a) => (a.id === id ? { ...a, balanceCents: a.balanceCents + delta } : a)) });
+  /** The payment lands in checking today (bank data), a day early. */
+  const landed = (p: Profile): Profile => ({ ...balance(p, "chk", 180_000), transactions: [{ id: "dep", accountId: "chk", postedDate: "2026-11-19", amountCents: 180_000, merchant: "HALDEN MEDIA", category: "Income" }] });
+  const ends = (p: Profile) => ({
+    checking: forecastWithPlan(p).weeks.map((w) => w.endBase),
+    cash: forecastWithPlan(p, { scope: "cash" }).weeks.map((w) => w.endBase),
+    tax: forecastWithPlan(p).tax?.amount,
+  });
+
+  it("a client payment seen in the bank replaces its expected payment instead of adding to it", () => {
+    // Split accepted: its amounts are fixed, so the whole Payday Plan forecast is unchanged.
+    const before = { ...base, paydays: [accepted] };
+    const after = landed(before);
+    expect(receivedKeys(after).has(KEY)).toBe(true);
+    expect(ends(after)).toEqual(ends(before));
+    // No split accepted yet: income and its tax set-aside are unchanged. (The suggested
+    // buffer top-up may shrink once the money lands: it's sized to the Cash Runway gap,
+    // and landed money is runway. That's a new suggestion, not money counted twice.)
+    const plain = (p: Profile) => ({ checking: forecast(p).weeks.map((w) => w.endBase), cash: forecast(p, { scope: "cash" }).weeks.map((w) => w.endBase), tax: forecast(p).tax?.amount });
+    expect(plain(landed(base))).toEqual(plain(base));
+  });
+
+  it("a Payday Plan move you made replaces the planned move: the forecast is unchanged, not doubled", () => {
+    const received = landed({ ...base, paydays: [accepted] });
+    // Ticked on typed-in accounts: the balances move by hand.
+    const moved = balance(balance(balance({ ...received, paydays: [{ ...accepted, done: { tax: "2026-11-19", buffer: "2026-11-19" } }] }, "chk", -80_000), "tax", 54_000), "emg", 26_000);
+    expect(ends(moved)).toEqual(ends(received));
+    // Seen in the bank (synced accounts): the transfers are in the data and the balances.
+    const synced = (p: Profile): Profile => ({ ...p, accounts: p.accounts.map((a) => ({ ...a, connectionId: "c1" })) });
+    const seen = synced(balance(balance(balance({
+      ...received,
+      transactions: [...received.transactions, { id: "m1", accountId: "chk", postedDate: "2026-11-19", amountCents: -54_000, merchant: "Transfer to tax savings", category: "Transfer", isInternalTransfer: true }, { id: "m2", accountId: "chk", postedDate: "2026-11-19", amountCents: -26_000, merchant: "Transfer to savings", category: "Transfer", isInternalTransfer: true }],
+    }, "chk", -80_000), "tax", 54_000), "emg", 26_000));
+    expect(ends(seen)).toEqual(ends(synced(received)));
+  });
+
+  it("a card payment seen in the bank replaces the scheduled card payment", () => {
+    // Plain forecast: with the plan on, the buffer step is sized from Cash Runway, which
+    // counts money owed to a card as available until it's paid (a separate question).
+    const owing = { ...base, accounts: [...base.accounts, acct("card", "credit_card", "excluded", -88_000, { paymentDueDay: 22, paysInFull: true })] };
+    const paid = balance(balance(owing, "card", 88_000), "chk", -88_000);
+    expect(forecast(paid).weeks.map((w) => w.endBase)).toEqual(forecast(owing).weeks.map((w) => w.endBase));
+  });
 });
