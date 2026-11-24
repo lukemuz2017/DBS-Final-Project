@@ -313,7 +313,11 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
       // An accepted split sets the tax share itself (the user may have adjusted it).
       const fixed = inc.paymentKey ? accepted.get(inc.paymentKey)?.legs.find((l) => l.kind === "tax") : undefined;
       const acceptedHere = inc.paymentKey !== undefined && accepted.has(inc.paymentKey);
-      const share = (c: Case) => (acceptedHere ? -(fixed?.amountCents ?? 0) : -Math.round((inc.amount[c] * pct) / 100 / 1000) * 1000);
+      const computed = (c: Case) => -Math.round((inc.amount[c] * pct) / 100 / 1000) * 1000;
+      // Accepted: the expected case uses the accepted amount; low and high keep their usual
+      // shape, shifted by the user's adjustment (none if accepted as suggested).
+      const offset = acceptedHere ? -(fixed?.amountCents ?? 0) - computed("base") : 0;
+      const share = (c: Case) => Math.min(0, computed(c) + offset);
       events.push({
         id: `setaside-${inc.id}`,
         sourceId: "tax",

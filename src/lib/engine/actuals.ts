@@ -184,7 +184,8 @@ export function checklist(p: Profile, d: PaydayDecision): Checklist {
   const item = incoming(p).items.find((i) => i.key === d.key);
   const receipt = item?.receipt ?? d.receipt;
   const landsIn = receipt?.accountId ?? operatingAccount(p)?.id ?? "";
-  const synced = new Set(p.accounts.filter((a) => a.connectionId || a.syncedVia).map((a) => a.id));
+  // Live bank connections only: the demo's "via Plaid Sandbox" accounts are a snapshot.
+  const synced = new Set(p.accounts.filter((a) => a.connectionId).map((a) => a.id));
   const used = new Set<string>();
   const steps: ChecklistStep[] = [];
   for (const leg of d.legs) {
