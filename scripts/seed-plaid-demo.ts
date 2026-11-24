@@ -130,6 +130,41 @@ async function probe() {
   for (const a of r.accounts) console.log(`  account ${a.type}/${a.subtype} mask=${a.mask} hasBalance=${a.balances.current !== null}`);
 }
 
+/**
+ * --probe-good: Plaid's standard test user (user_good), as Plaid sends it. For each
+ * distinct transaction name: the account it's on, Plaid's raw sign (+ = money OUT in
+ * Plaid's convention), Plaid's category, and the sign Runway stores (+ = money IN).
+ * Sandbox data only; signs, not amounts.
+ */
+async function probeGood() {
+  const plaid = plaidClient();
+  const { public_token } = await plaid.sandbox.createPublicToken({ institution_id: INSTITUTION.id, initial_products: ["transactions"], options: { transactions: { days_requested: 90 } } });
+  const { access_token } = await plaid.item.exchangePublicToken({ public_token });
+  try {
+    let added: Plaid.Transaction[] = [];
+    for (let i = 0; i < 20; i++) {
+      const page = await plaid.transactions.sync({ access_token, count: 500 });
+      added = page.added;
+      if (String(page.transactions_update_status) === "HISTORICAL_UPDATE_COMPLETE" && added.length > 0) break;
+      await sleep(3000);
+    }
+    const { accounts } = await plaid.accounts.get({ access_token });
+    const acct = new Map(accounts.map((a) => [a.account_id, `${a.type}/${a.subtype}`]));
+    const seen = new Set<string>();
+    console.log("account            | Plaid raw | Runway | Plaid category                              | name");
+    for (const t of added.sort((a, b) => (acct.get(a.account_id) ?? "").localeCompare(acct.get(b.account_id) ?? ""))) {
+      const key = `${t.account_id}|${t.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const ours = normalizeTransaction(t, (id) => id);
+      const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "-" : "0");
+      console.log(`${(acct.get(t.account_id) ?? "?").padEnd(18)} | ${sign(t.amount).padEnd(9)} | ${(ours ? sign(ours.amountCents) : "skip").padEnd(6)} | ${(t.personal_finance_category?.detailed ?? "-").padEnd(43)} | ${t.name}`);
+    }
+  } finally {
+    await plaid.item.remove({ access_token }).catch(() => {});
+  }
+}
+
 async function seed(slug: string) {
   const p = PERSONA_SOURCES.find((x) => x.slug === slug)!;
   const config = customUser(p);
@@ -164,6 +199,7 @@ async function seed(slug: string) {
 async function main() {
   try {
     if (process.argv.includes("--probe")) return await probe();
+    if (process.argv.includes("--probe-good")) return await probeGood();
     for (const slug of PERSONAS) await seed(slug);
   } catch (e) {
     console.error("Plaid request failed:", plaidErrorCode(e));

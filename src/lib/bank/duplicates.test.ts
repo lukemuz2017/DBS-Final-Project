@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_DEMO_PROFILES } from "../demo";
 import { forecast } from "../engine/forecast";
 import type { Account, Profile } from "../types";
+import { planDataOf } from "../store/planData";
 import { certainDuplicates, dismissKey, forgetAccounts, institutionKey, replaceTyped } from "./duplicates";
 
 const base = ALL_DEMO_PROFILES.find((p) => p.slug === "freelance")!;
@@ -67,5 +68,16 @@ describe("forgetAccounts", () => {
     expect(q.accounts.some((a) => a.id === "s1")).toBe(false);
     expect(q.transactions).toEqual([]);
     expect(q.tax!.reserveAccountId).toBeUndefined();
+  });
+
+  it("keeps every typed-in account and other banks' accounts, in the profile and in the saved plan", () => {
+    const typed = [acct("chase", "Chase", "checking"), acct("boa", "Bank of America", "savings")];
+    const bankA = [synced("a1", "First Platypus Bank", "checking", { connectionId: "conn-a" }), synced("a2", "First Platypus Bank", "credit_card", { connectionId: "conn-a" })];
+    const bankB = [synced("b1", "Tartan Bank", "savings", { connectionId: "conn-b" })];
+    const p = withAccounts([...typed, ...bankA, ...bankB]);
+    // What the store's disconnect does for conn-a:
+    const q = forgetAccounts(p, new Set(p.accounts.filter((a) => a.connectionId === "conn-a").map((a) => a.id)));
+    expect(q.accounts.map((a) => a.id)).toEqual(["chase", "boa", "b1"]);
+    expect(planDataOf(q).accounts.map((a) => a.id)).toEqual(["chase", "boa"]);
   });
 });

@@ -16,8 +16,10 @@ import { Card, Chip, Meter } from "./ui";
 
 /** Cash today and runway, side by side in one compact panel next to the headline. */
 export function HeroStats({ f }: { f: Forecast }) {
-  const runwayWeeks = Math.floor(f.runway.weeks);
-  const onTarget = f.runway.weeks >= f.runway.target;
+  // No bills or spending entered yet: runway is cash ÷ $0, so there's nothing to measure.
+  const measured = f.runway.weeklyBurn > 0 && Number.isFinite(f.runway.weeks);
+  const runwayWeeks = measured ? Math.floor(f.runway.weeks) : null;
+  const onTarget = measured && f.runway.weeks >= f.runway.target;
   return (
     <div className="card grid grid-cols-2 divide-x divide-line bg-surface/90">
       <div className="p-4">
@@ -30,11 +32,11 @@ export function HeroStats({ f }: { f: Forecast }) {
       </div>
       <div className="p-4">
         <div className="text-xs font-bold text-accent-strong"><InfoTip term="runway">Cash Runway</InfoTip></div>
-        <div className="mt-1 text-2xl font-extrabold">{runwayWeeks} <span className="text-base font-bold text-muted">of {f.runway.target} weeks</span></div>
+        <div className="mt-1 text-2xl font-extrabold">{runwayWeeks ?? "—"} <span className="text-base font-bold text-muted">of {f.runway.target} weeks</span></div>
         <div className="mt-2">
-          <Meter value={f.runway.weeks} max={f.runway.target} tone={onTarget ? "accent" : f.runway.weeks >= f.runway.target * 0.6 ? "tight" : "warn"} label="Runway against target" />
+          <Meter value={measured ? f.runway.weeks : 0} max={f.runway.target} tone={onTarget ? "accent" : measured && f.runway.weeks >= f.runway.target * 0.6 ? "tight" : "warn"} label="Runway against target" />
         </div>
-        <div className="mt-1 text-xs text-muted"><InfoTip term="burn">At {usd(f.runway.weeklyBurn)}/week</InfoTip></div>
+        <div className="mt-1 text-xs text-muted">{measured ? <InfoTip term="burn">At {usd(f.runway.weeklyBurn)}/week</InfoTip> : "Add bills to measure it"}</div>
       </div>
     </div>
   );
