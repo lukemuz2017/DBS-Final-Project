@@ -40,6 +40,7 @@ Layout: `src/lib/engine/forecast.ts` (pure engine) · `src/lib/engine/plan.ts` (
 - **Dates:** transaction and forecast dates are `date` in the user's time zone (from `profiles.timezone`); event times are `timestamptz`.
 - **Transfers between a user's own accounts and credit-card payments are not income or spending.** Mark them `is_internal_transfer` and exclude them from forecasts.
 - Every engine change comes with a test using fixed transaction fixtures and known expected output.
+- `src/lib/engine/invariants.test.ts` checks that money is never counted twice or lost (views reconcile, plan moves count once, card payments and transfers aren't spending) for every persona and savings style. Never loosen it to make a change pass; add new data sources (Plaid sandbox fixtures) to its `PROFILES`.
 
 ## Rules that keep data safe
 
