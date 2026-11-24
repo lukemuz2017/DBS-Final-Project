@@ -41,5 +41,15 @@ export async function GET() {
     secretKeyCheck = error ? `error: ${error.status ?? ""} ${error.name}` : "ok";
   }
 
-  return Response.json({ env, publishableKeyCheck, secretKeyCheck });
+  // Bank connections: set or not, and the shape of the token key. Never the values.
+  const bankKey = process.env.BANK_TOKEN_KEY ?? "";
+  const bank = {
+    plaidClientIdSet: Boolean(process.env.PLAID_CLIENT_ID),
+    plaidSecretSet: Boolean(process.env.PLAID_SECRET),
+    plaidEnv: process.env.PLAID_ENV ?? "(unset: sandbox)",
+    bankTokenKeyIs32Bytes: bankKey ? Buffer.from(bankKey, "base64").length === 32 : false,
+    cronSecretSet: Boolean(process.env.CRON_SECRET),
+  };
+
+  return Response.json({ env, publishableKeyCheck, secretKeyCheck, bank });
 }

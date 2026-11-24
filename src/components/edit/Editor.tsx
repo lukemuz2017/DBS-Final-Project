@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { BankOps } from "@/lib/store/types";
 import type { Profile } from "@/lib/types";
 import { ConnectBank } from "./ConnectBank";
 import { Drawer } from "./Drawer";
@@ -27,7 +28,7 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
   return list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
 }
 
-export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => void) {
+export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => void, bank?: BankOps) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const close = () => setEditing(null);
   const save = (fn: (p: Profile) => Profile) => {
@@ -117,6 +118,10 @@ export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => v
             isTax={a.id === p.tax?.reserveAccountId}
             onCancel={close}
             onSave={(na) => save((q) => ({ ...q, accounts: upsert(q.accounts, na) }))}
+            onDisconnect={a.connectionId && bank ? async () => {
+              await bank.disconnect(a.connectionId!);
+              close();
+            } : undefined}
             onDelete={() =>
               save((q) => ({
                 ...q,

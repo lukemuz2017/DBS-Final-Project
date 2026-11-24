@@ -29,6 +29,8 @@ export interface Account {
   connectedAt?: string; // set when added through the (demo) connect flow
   /** Set when balances and transactions come from a bank connection, e.g. "Plaid Sandbox". */
   syncedVia?: string;
+  /** Signed-in users: the bank connection this account syncs from (a bank_accounts row, not part of the saved plan). */
+  connectionId?: string;
 }
 
 /** One expected payment from an income stream. */

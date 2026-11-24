@@ -15,4 +15,15 @@ export interface ProfileStore {
   mode: StoreMode;
   /** Signed-in users only: delete everything saved for this account. */
   deleteAll?: () => Promise<void>;
+  /** Signed-in users only: bank connections (Plaid). */
+  bank?: BankOps;
+}
+
+export interface BankOps {
+  /** Reload synced accounts and transactions (after connecting or refreshing). */
+  reload: () => Promise<void>;
+  /** Pull new data from the bank now, then reload. */
+  refresh: () => Promise<void>;
+  /** Revoke access and delete a connection and everything synced from it. */
+  disconnect: (connectionId: string) => Promise<void>;
 }

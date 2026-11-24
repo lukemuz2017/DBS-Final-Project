@@ -3,7 +3,7 @@
 import type { Forecast } from "@/lib/engine/forecast";
 import { daysBetween, fmtDate, fmtDay, usd } from "@/lib/format";
 import type { Profile } from "@/lib/types";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PencilIcon, PlusIcon, SmallButton } from "./edit/fields";
 import { InfoTip } from "./InfoTip";
 import { Card, Chip, Meter } from "./ui";
@@ -114,11 +114,11 @@ const ACCOUNT_GROUPS: { id: string; label: string; types: Profile["accounts"][nu
   { id: "invest", label: "Investments & retirement", types: ["investment"], note: "Not counted as cash or runway." },
 ];
 
-export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a bank" }: { p: Profile; onEdit?: (id: string) => void; onConnect?: () => void; connectLabel?: string }) {
+export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a bank", actions }: { p: Profile; onEdit?: (id: string) => void; onConnect?: () => void; connectLabel?: string; actions?: ReactNode }) {
   return (
     <Card
       title="Accounts"
-      action={onConnect && <SmallButton onClick={onConnect}><PlusIcon /> {connectLabel}</SmallButton>}
+      action={actions ?? (onConnect && <SmallButton onClick={onConnect}><PlusIcon /> {connectLabel}</SmallButton>)}
     >
       {p.accounts.length === 0 && <p className="text-sm text-muted">No accounts connected.</p>}
       <div className="space-y-5">

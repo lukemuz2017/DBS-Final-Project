@@ -556,7 +556,9 @@ const PURPOSE_OPTIONS: { value: "" | "emergency" | "goals"; label: string; help:
   { value: "", label: "General savings", help: "Counted as a buffer, drawn on after the emergency fund." },
 ];
 
-export function AccountForm({ account, isTax, onSave, onDelete, onCancel }: Done & { account: Account; isTax?: boolean; onSave: (a: Account) => void; onDelete: () => void }) {
+export function AccountForm({ account, isTax, onSave, onDelete, onDisconnect, onCancel }: Done & { account: Account; isTax?: boolean; onSave: (a: Account) => void; onDelete: () => void; onDisconnect?: () => Promise<void> }) {
+  /** Synced from a real bank connection: the balance comes from the bank and can't be edited here. */
+  const synced = Boolean(onDisconnect);
   const [name, setName] = useState(account.name);
   const [tier, setTier] = useState<Tier>(account.tier);
   const [purpose, setPurpose] = useState<"" | "emergency" | "goals">(account.purpose ?? "");
@@ -569,7 +571,7 @@ export function AccountForm({ account, isTax, onSave, onDelete, onCancel }: Done
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const b = parseDollars(balance);
+    const b = synced ? account.balanceCents : parseDollars(balance);
     if (!name.trim()) return setError("Give the account a name.");
     if (b === null) return setError("Balance should be a dollar amount.");
     const day = Number(dueDay);
@@ -625,12 +627,29 @@ export function AccountForm({ account, isTax, onSave, onDelete, onCancel }: Done
             </div>
           </div>
         ))}
-      <Field label="Balance (demo)" hint="In the real app this comes from your bank and can't be edited. Change it here to see how the forecast reacts.">
-        {(id) => <MoneyInput id={id} value={balance} onChange={setBalance} />}
-      </Field>
+      {synced ? (
+        <p className="text-sm">
+          Balance from your bank: <strong className="tabular">{usd(account.balanceCents)}</strong>
+          <span className="text-muted">{account.syncedVia ? ` · via ${account.syncedVia}` : ""}</span>
+        </p>
+      ) : (
+        <Field label="Balance (demo)" hint="In the real app this comes from your bank and can't be edited. Change it here to see how the forecast reacts.">
+          {(id) => <MoneyInput id={id} value={balance} onChange={setBalance} />}
+        </Field>
+      )}
       {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}
-      <FormActions onCancel={onCancel} onDelete={onDelete} deleteLabel="Disconnect" confirming={confirming} setConfirming={setConfirming} />
-      <p className="text-xs text-muted">Disconnecting removes the account and stops syncing. In the real app, Runway would also revoke its access at the bank. Current balance shown: {usd(account.balanceCents)}.</p>
+      <FormActions
+        onCancel={onCancel}
+        onDelete={synced ? () => void onDisconnect!().catch((e: unknown) => setError(e instanceof Error ? e.message : "Couldn't disconnect.")) : onDelete}
+        deleteLabel={synced ? "Disconnect bank" : "Disconnect"}
+        confirming={confirming}
+        setConfirming={setConfirming}
+      />
+      {synced ? (
+        <p className="text-xs text-muted">Disconnecting revokes Runway&apos;s access at the bank and removes every account and transaction synced from it.</p>
+      ) : (
+        <p className="text-xs text-muted">Disconnecting removes the account and stops syncing. In the real app, Runway would also revoke its access at the bank. Current balance shown: {usd(account.balanceCents)}.</p>
+      )}
     </form>
   );
 }

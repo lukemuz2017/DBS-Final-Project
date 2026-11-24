@@ -34,7 +34,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
   const f = useMemo(() => forecastWithPlan(p), [p]);
   // Same forecast with savings counted in; transfers between the two cancel out.
   const fCash = useMemo(() => forecastWithPlan(p, { scope: "cash" }), [p]);
-  const { edit, drawerNode } = useEditor(p, update);
+  const { edit, drawerNode } = useEditor(p, update, store.bank);
   const [view, setView] = useState<"forecast" | "goals">("forecast");
   const [week, setWeek] = useState<number | null>(null);
   const [display, setDisplay] = useState<"chart" | "table">("chart");

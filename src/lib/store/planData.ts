@@ -100,7 +100,9 @@ export function profileColumns(p: Profile): Omit<ProfileRow, "user_id" | "timezo
 }
 
 export function planDataOf(p: Profile): PlanData {
-  const { accounts, incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes } = p;
+  const { incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes } = p;
+  // Accounts synced from a bank live in bank_accounts, not in the plan.
+  const accounts = p.accounts.filter((a) => !a.connectionId);
   return { accounts, incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes };
 }
 
