@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ALL_DEMO_PROFILES } from "./demo";
-import { checklist, decisionFor, receivedKeys } from "./engine/actuals";
+import { checklist, decisionFor, incoming, receivedKeys, surprises } from "./engine/actuals";
 import { forecast } from "./engine/forecast";
 import { forecastWithPlan, windfallSplits } from "./engine/plan";
-import { acceptSplit, gotPaid, tickStep, unacceptSplit } from "./paydays";
+import { acceptSplit, gotPaid, ignoreDeposit, linkDeposit, simulateDeposit, splitSurprise, tickStep, unacceptSplit } from "./paydays";
 import type { Profile } from "./types";
 
 // Jordan (freelance demo): the first split is the holiday mini-sessions payment.
@@ -95,5 +95,50 @@ describe("I got paid, then the checklist", () => {
     expect(checklist(short, decisionFor(short, w.key!)!).paused).toEqual({ receivedCents: w.amountCents - 5_000, basisCents: w.amountCents });
     const reaccepted = acceptSplit(short, windfallSplits(short).find((x) => x.key === w.key)!);
     expect(checklist(reaccepted, decisionFor(reaccepted, w.key!)!).paused).toBeUndefined();
+  });
+});
+
+describe("the demo's 'Try it' stories", () => {
+  const next = first(jordan);
+  const streamName = next.event.sourceName ?? next.event.label;
+
+  it("a client pays as planned: the deposit is matched by itself and lands on the Payday Plan", () => {
+    const paid = simulateDeposit(jordan, streamName, next.amountCents);
+    expect(receivedKeys(paid).has(next.key!)).toBe(true);
+    expect(windfallSplits(paid).find((w) => w.key === next.key)!.receipt).toMatchObject({ amountCents: next.amountCents, source: "bank" });
+    expect(surprises(paid)).toEqual([]);
+  });
+
+  const surprise = simulateDeposit(jordan, "Venmo: Delgado family (engagement shoot)", 240_000);
+  const t = surprise.transactions[0];
+
+  it("money nobody planned for raises an alert", () => {
+    expect(surprises(surprise).map((x) => x.id)).toEqual([t.id]);
+  });
+
+  it("'Split it' makes it a payment: tax set aside first, counted in the tax estimate, and not counted twice", () => {
+    const split = splitSurprise(surprise, t);
+    expect(surprises(split)).toEqual([]);
+    const w = windfallSplits(split).find((x) => x.receipt?.transactionId === t.id)!;
+    expect(w.legs[0]).toMatchObject({ kind: "tax", amountCents: 72_000 });
+    // The tax estimate grows by about 30% of $2,400 (the estimate rounds up to $100).
+    expect(Math.abs(forecast(split).tax!.amount - forecast(jordan).tax!.amount - 72_000)).toBeLessThan(10_000);
+    // Checking holds the $2,400 once, less the $720 set aside for tax.
+    const ends = (p: Profile) => forecast(p).weeks.map((x) => x.endBase);
+    expect(ends(split).map((v, i) => v - ends(jordan)[i])).toEqual(ends(jordan).map(() => 240_000 - 72_000));
+  });
+
+  it("'Not income' clears the alert and leaves tax alone", () => {
+    const ignored = ignoreDeposit(surprise, t.id);
+    expect(surprises(ignored)).toEqual([]);
+    expect(forecast(ignored).tax!.amount).toBe(forecast(jordan).tax!.amount);
+  });
+
+  it("'It was Halden' links it to that payment, which leaves the forecast", () => {
+    const halden = incoming(surprise).items.find((i) => i.streamId === "f-halden")!;
+    const linked = linkDeposit(surprise, t.id, halden.key);
+    expect(surprises(linked)).toEqual([]);
+    expect(receivedKeys(linked).has(halden.key)).toBe(true);
+    expect(forecast(linked).events.some((e) => e.paymentKey === halden.key && e.kind === "income")).toBe(false);
   });
 });

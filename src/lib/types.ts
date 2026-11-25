@@ -153,6 +153,15 @@ export interface Profile {
   rules?: Partial<MoneyRules>;
   /** Payday Plan splits the user accepted, what actually landed, and the transfers they've made. */
   paydays?: PaydayDecision[];
+  /**
+   * When Runway started expecting this person's income (signed-in: the setup date). Only
+   * deposits from then on can be "money you didn't project"; older bank history wasn't.
+   */
+  trackingSince?: string;
+  /** Deposits the user said aren't income ("Not income": refunds, reimbursements): transaction ids. */
+  ignoredDeposits?: string[];
+  /** Deposits the user said were a specific expected payment ("It was Halden"): transaction id → payment key. */
+  depositLinks?: Record<string, string>;
 }
 
 /** The parts of a Payday Plan split. */

@@ -19,6 +19,8 @@ export const LOOKBACK_DAYS = 60;
 /** A deposit can come a few days early, or a couple of weeks late. */
 const EARLY_DAYS = 5;
 const LATE_DAYS = 14;
+/** One that names the client can come much earlier (an invoice paid early). */
+const EARLY_BY_NAME_DAYS = 30;
 /** A transfer for a checklist step shows up in the bank within this many days of the payment. */
 const STEP_DAYS = 10;
 /** Deposits smaller than this aren't worth flagging as "not projected". */
@@ -35,6 +37,8 @@ export interface ExpectedItem {
   amountCents: number;
   spreadCents: number;
   taxWithheld: boolean;
+  /** Paid on a schedule (salary, stipend): never "early by weeks"; that's the previous paycheck. */
+  regular: boolean;
 }
 
 export interface IncomingItem extends ExpectedItem {
@@ -80,6 +84,7 @@ export function expectedItems(p: Profile): ExpectedItem[] {
         amountCents: pay.amountCents,
         spreadCents: s.amountSpreadCents,
         taxWithheld: s.taxWithheld,
+        regular: s.cadence !== "irregular" && s.cadence !== "per_term",
       })),
   );
 }
@@ -102,16 +107,37 @@ function buildIncoming(p: Profile): Incoming {
   const used = new Set<string>();
   // Receipts the user recorded or confirmed come first, and their transactions are taken.
   for (const d of p.paydays ?? []) if (d.receipt?.transactionId) used.add(d.receipt.transactionId);
+  // Deposits the user linked to a payment ("It was Halden"): payment key → transaction.
+  const byTx = new Map(deposits.map((t) => [t.id, t]));
+  const linked = new Map<string, Transaction>();
+  for (const [txId, key] of Object.entries(p.depositLinks ?? {})) {
+    const t = byTx.get(txId);
+    if (t && !used.has(txId)) {
+      linked.set(key, t);
+      used.add(txId);
+    }
+  }
+
+  // When Runway started expecting payments: the setup date (signed in), or today (demo
+  // personas). Older bank history was never projected: it can't be "unexpected", or an
+  // early payment. It must not depend on the payment list, which "Split it" adds to.
+  const since = p.trackingSince ?? p.today;
 
   const items: IncomingItem[] = expected.map((e) => {
     const stored = decisionFor(p, e.key)?.receipt;
     if (stored) return received(e, stored);
+    const link = linked.get(e.key);
+    if (link) return received(e, { date: link.postedDate, amountCents: link.amountCents, accountId: link.accountId, transactionId: link.id, source: "bank" });
     const from = addDays(e.earliestDate, -EARLY_DAYS);
+    const fromByName = addDays(e.earliestDate, -EARLY_BY_NAME_DAYS);
     const to = addDays(e.latestDate, LATE_DAYS);
     const tolerance = Math.max(e.spreadCents, Math.round(e.amountCents * 0.15));
     const best = deposits
-      .filter((t) => !used.has(t.id) && t.postedDate >= from && t.postedDate <= to)
+      .filter((t) => !used.has(t.id) && t.postedDate >= fromByName && t.postedDate <= to)
       .map((t) => ({ t, name: namesMatch(t.merchant, e.streamName), off: Math.abs(t.amountCents - e.amountCents), days: Math.abs(daysBetween(e.expectedDate, t.postedDate)) }))
+      // Early by more than a few days only counts for a client (not a paycheck), when the
+      // deposit names them, is about the right amount, and arrived after tracking began.
+      .filter((c) => c.t.postedDate >= from || (!e.regular && c.name && c.off <= tolerance && c.t.postedDate >= since))
       .filter((c) => c.name || c.off <= tolerance)
       .sort((a, b) => Number(b.name) - Number(a.name) || a.days - b.days || a.off - b.off || (a.t.id < b.t.id ? -1 : 1))[0];
     if (best) {
@@ -121,12 +147,27 @@ function buildIncoming(p: Profile): Incoming {
     return { ...e, status: p.today > e.latestDate ? "overdue" : "waiting" };
   });
 
-  // Only flag deposits from when Runway was already expecting payments; older history
-  // (before the user set anything up) was never projected.
-  const since = expected.length ? expected.map((e) => addDays(e.earliestDate, -EARLY_DAYS)).reduce((a, b) => (a < b ? a : b)) : p.today;
+  // Only flag deposits from when Runway was already expecting payments (see `since`).
   const floor = addDays(p.today, -LOOKBACK_DAYS);
   const unprojected = deposits.filter((t) => !used.has(t.id) && t.amountCents >= UNPROJECTED_MIN_CENTS && t.postedDate >= (since > floor ? since : floor));
   return { items, unprojected };
+}
+
+/** A deposit this size or bigger that nobody projected gets an alert (the Payday Plan's own threshold). */
+export const SURPRISE_MIN_CENTS = 50_000;
+
+/**
+ * Big money in that no projection accounts for: a new client, a forgotten invoice, a bonus.
+ * For a freelancer it still owes tax, so it's worth flagging. Not flagged: deposits the user
+ * said aren't income, and money from a regular paycheck source (an expected kind of deposit
+ * that just wasn't scheduled).
+ */
+export function surprises(p: Profile): Transaction[] {
+  const ignored = new Set(p.ignoredDeposits ?? []);
+  const regular = p.incomeStreams.filter((s) => s.cadence !== "irregular" && s.cadence !== "per_term");
+  return incoming(p).unprojected.filter(
+    (t) => t.amountCents >= SURPRISE_MIN_CENTS && !ignored.has(t.id) && !regular.some((s) => namesMatch(t.merchant, s.name)),
+  );
 }
 
 function received(e: ExpectedItem, r: PaydayReceipt): IncomingItem {

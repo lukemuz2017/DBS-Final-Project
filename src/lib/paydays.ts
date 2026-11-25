@@ -9,7 +9,8 @@
 
 import { checklist, decisionFor, operatingAccount } from "./engine/actuals";
 import type { SplitLeg, WindfallSplit } from "./engine/plan";
-import type { Account, PaydayDecision, PaydayLegKind, Profile } from "./types";
+import { payTaxesOf } from "./engine/rules";
+import type { Account, PaydayDecision, PaydayLegKind, Profile, Transaction } from "./types";
 
 // A live bank connection. (Demo accounts say "via Plaid Sandbox" but are a snapshot: nothing syncs.)
 const isSynced = (a?: Account) => Boolean(a?.connectionId);
@@ -92,4 +93,59 @@ export function tickStep(p: Profile, key: string, kind: PaydayLegKind, on: boole
     next = moveBalance(moveBalance(next, step.fromAccountId, -sign * step.amountCents), step.toAccountId, sign * step.amountCents);
   }
   return next;
+}
+
+// ---------------------------------------------------------------------------
+// Money nobody projected
+
+/**
+ * "Split it": a surprise deposit was income. Add it as a one-off payment from that payer
+ * on that day; the matcher pairs it with the deposit, so it lands in the Payday Plan
+ * (tax set-aside first) like any other payment. Untaxed unless taxes come out of the pay.
+ */
+export function splitSurprise(p: Profile, t: Transaction): Profile {
+  const id = `oneoff-${t.id}`;
+  if (p.incomeStreams.some((s) => s.id === id)) return p;
+  return {
+    ...p,
+    incomeStreams: [
+      ...p.incomeStreams,
+      {
+        id,
+        name: t.merchant,
+        kind: "freelance_client",
+        cadence: "irregular",
+        confidence: "certain",
+        amountSpreadCents: 0,
+        taxWithheld: payTaxesOf(p) === "withheld",
+        summary: "One-off payment",
+        payments: [{ label: t.merchant, expectedDate: t.postedDate, amountCents: t.amountCents }],
+      },
+    ],
+  };
+}
+
+/** "Not income": a refund, a reimbursement, money from a friend. No alert, no tax. */
+export function ignoreDeposit(p: Profile, transactionId: string): Profile {
+  return { ...p, ignoredDeposits: [...new Set([...(p.ignoredDeposits ?? []), transactionId])] };
+}
+
+/**
+ * Demo only: money arrives in checking as a bank deposit would (a transaction, and the
+ * balance goes up). Nothing links it to a payment: the matcher decides, exactly as it does
+ * with real bank data.
+ */
+export function simulateDeposit(p: Profile, from: string, amountCents: number, date = p.today): Profile {
+  const op = operatingAccount(p);
+  if (!op || amountCents <= 0 || !from.trim()) return p;
+  const n = p.transactions.filter((t) => t.id.startsWith("sim-")).length + 1;
+  const tx: Transaction = { id: `sim-${n}-${date}`, accountId: op.id, postedDate: date, amountCents, merchant: from.trim(), category: "Deposit" };
+  return moveBalance({ ...p, transactions: [tx, ...p.transactions] }, op.id, amountCents);
+}
+
+/** "It was Halden": this deposit is that expected payment (when the matcher didn't pair them itself). */
+export function linkDeposit(p: Profile, transactionId: string, paymentKey: string): Profile {
+  // One deposit per payment: drop any other link to the same payment.
+  const rest = Object.fromEntries(Object.entries(p.depositLinks ?? {}).filter(([tx, key]) => tx !== transactionId && key !== paymentKey));
+  return { ...p, depositLinks: { ...rest, [transactionId]: paymentKey } };
 }

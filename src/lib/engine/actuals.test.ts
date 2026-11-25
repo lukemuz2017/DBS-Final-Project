@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_DEMO_PROFILES } from "../demo";
 import type { Account, PaydayDecision, Profile, Transaction } from "../types";
-import { checklist, effectiveDecisions, incoming, namesMatch, overdueSteps, paymentKey, pendingMoves, receivedKeys } from "./actuals";
+import { checklist, effectiveDecisions, incoming, namesMatch, overdueSteps, paymentKey, pendingMoves, receivedKeys, surprises } from "./actuals";
 
 // Halden pays $1,800, expected Nov 20 (Nov 18 – Nov 28). Checking, tax savings, emergency fund.
 const KEY = paymentKey("halden", "2026-11-20");
@@ -76,7 +76,7 @@ describe("matching deposits to expected payments", () => {
   });
 
   it("lists money in that nothing projected, but not history from before Runway was expecting anything", () => {
-    const p = profile({ transactions: [tx("old", "chk", "2026-10-01", 50_000, "Old client"), tx("new", "chk", "2026-11-23", 40_000, "Etsy payout"), tx("tiny", "chk", "2026-11-23", 2_000, "Refund")] });
+    const p = profile({ trackingSince: "2026-11-15", transactions: [tx("old", "chk", "2026-10-01", 50_000, "Old client"), tx("new", "chk", "2026-11-23", 40_000, "Etsy payout"), tx("tiny", "chk", "2026-11-23", 2_000, "Refund")] });
     expect(incoming(p).unprojected.map((t) => t.id)).toEqual(["new"]);
   });
 
@@ -131,5 +131,59 @@ describe("the transfer checklist", () => {
     const p = profile({ transactions: landed });
     expect(effectiveDecisions(p)).toEqual([expect.objectContaining({ key: KEY, legs: [{ kind: "tax", amountCents: 54_000, toAccountId: "tax" }] })]);
     expect(pendingMoves(p)).toEqual([{ key: KEY, kind: "tax", amountCents: 54_000, fromAccountId: "chk", toAccountId: "tax" }]);
+  });
+});
+
+describe("money nobody projected", () => {
+  const dep = (id: string, date: string, cents: number, merchant: string) => tx(id, "chk", date, cents, merchant);
+
+  it("flags a big deposit no expected payment explains", () => {
+    const p = profile({ trackingSince: "2026-11-01", transactions: [dep("v", "2026-11-23", 240_000, "Venmo: Delgado family")] });
+    expect(surprises(p).map((t) => t.id)).toEqual(["v"]);
+    expect(item(p).status).toBe("waiting"); // and it didn't eat Halden's payment
+  });
+
+  it("doesn't flag small deposits, ones you called 'Not income', history before tracking, or a regular paycheck", () => {
+    expect(surprises(profile({ trackingSince: "2026-11-01", transactions: [dep("s", "2026-11-23", 40_000, "Etsy payout")] }))).toEqual([]);
+    expect(surprises(profile({ trackingSince: "2026-11-01", ignoredDeposits: ["v"], transactions: [dep("v", "2026-11-23", 240_000, "Venmo")] }))).toEqual([]);
+    expect(surprises(profile({ trackingSince: "2026-11-24", transactions: [dep("v", "2026-11-23", 240_000, "Venmo")] }))).toEqual([]);
+    const salaried = profile({
+      trackingSince: "2026-11-01",
+      incomeStreams: [...profile().incomeStreams, { id: "job", name: "Lumen Studios payroll", kind: "salary", cadence: "biweekly", confidence: "certain", amountSpreadCents: 0, taxWithheld: true, summary: "", payments: [] }],
+      transactions: [dep("bonus", "2026-11-23", 300_000, "LUMEN STUDIOS PAYROLL BONUS")],
+    });
+    expect(surprises(salaried)).toEqual([]);
+  });
+
+  it("is a different expected payment when you say so", () => {
+    // $1,500 from an unfamiliar name: too far off to match on its own.
+    const p = profile({ trackingSince: "2026-11-01", transactions: [dep("z", "2026-11-22", 150_000, "Zelle transfer")] });
+    expect(item(p).status).toBe("waiting");
+    expect(surprises(p).map((t) => t.id)).toEqual(["z"]);
+    const linked = { ...p, depositLinks: { z: KEY } };
+    expect(item(linked)).toMatchObject({ status: "received", diffCents: -30_000, receipt: { transactionId: "z" } });
+    expect(surprises(linked)).toEqual([]);
+  });
+});
+
+describe("early payments", () => {
+  // Halden's next payment, expected Dec 10.
+  const later = (over: Partial<Profile> = {}) => profile({
+    trackingSince: "2026-11-01",
+    incomeStreams: [{ ...profile().incomeStreams[0], payments: [{ expectedDate: "2026-12-10", amountCents: 180_000 }] }],
+    ...over,
+  });
+  const it_ = (p: Profile) => incoming(p).items[0];
+
+  it("matches a client who pays weeks early, when the deposit names them and the amount fits", () => {
+    expect(it_(later({ transactions: [tx("e", "chk", "2026-11-23", 180_000, "HALDEN MEDIA")] }))).toMatchObject({ status: "received", daysLate: -17 });
+  });
+
+  it("doesn't, without the name, with the wrong amount, before tracking began, or for a paycheck", () => {
+    expect(it_(later({ transactions: [tx("e", "chk", "2026-11-23", 180_000, "ACH deposit")] })).status).toBe("waiting");
+    expect(it_(later({ transactions: [tx("e", "chk", "2026-11-23", 90_000, "HALDEN MEDIA")] })).status).toBe("waiting");
+    expect(it_(later({ trackingSince: "2026-11-24", transactions: [tx("e", "chk", "2026-11-23", 180_000, "HALDEN MEDIA")] })).status).toBe("waiting");
+    const paycheck = later({ incomeStreams: [{ ...profile().incomeStreams[0], cadence: "biweekly", payments: [{ expectedDate: "2026-12-10", amountCents: 180_000 }] }], transactions: [tx("e", "chk", "2026-11-23", 180_000, "HALDEN MEDIA")] });
+    expect(it_(paycheck).status).toBe("waiting");
   });
 });

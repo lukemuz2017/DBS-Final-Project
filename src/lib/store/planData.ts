@@ -28,7 +28,7 @@ export interface ProfileRow {
 
 /** What public.plans.data holds: everything about the user's money that isn't on the profile row. */
 export type PlanData = Pick<Profile, "accounts" | "incomeStreams" | "recurringBills" | "plannedEvents" | "spending" | "goals"> &
-  Partial<Pick<Profile, "tax" | "retirement" | "history" | "payTaxes" | "paydays">>;
+  Partial<Pick<Profile, "tax" | "retirement" | "history" | "payTaxes" | "paydays" | "ignoredDeposits" | "depositLinks">>;
 
 export const PLAN_SCHEMA_VERSION = 1;
 
@@ -75,6 +75,8 @@ export function toProfile(row: ProfileRow, data: PlanData, today: string): Profi
     ...emptyPlanData(),
     ...data,
     transactions: [], // bank transactions arrive with bank sync, not in the saved plan
+    // Deposits before setup were never projected, so they can't be "unexpected".
+    trackingSince: row.onboarded_at ? todayIn(row.timezone, new Date(row.onboarded_at)) : undefined,
   };
 }
 
@@ -100,10 +102,10 @@ export function profileColumns(p: Profile): Omit<ProfileRow, "user_id" | "timezo
 }
 
 export function planDataOf(p: Profile): PlanData {
-  const { incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes, paydays } = p;
+  const { incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes, paydays, ignoredDeposits, depositLinks } = p;
   // Accounts synced from a bank live in bank_accounts, not in the plan.
   const accounts = p.accounts.filter((a) => !a.connectionId);
-  return { accounts, incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes, paydays };
+  return { accounts, incomeStreams, recurringBills, plannedEvents, spending, goals, tax, retirement, history, payTaxes, paydays, ignoredDeposits, depositLinks };
 }
 
 /**
