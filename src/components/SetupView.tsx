@@ -5,6 +5,7 @@ import { AppHeader, type Chrome } from "@/components/AppHeader";
 import { useEditor } from "@/components/edit/Editor";
 import { DuplicatePrompts, PlaidConnect, RefreshBank } from "@/components/edit/PlaidConnect";
 import { IncomingCard } from "@/components/paydayPanel";
+import { SplitOrderCard } from "@/components/splitOrder";
 import { PencilIcon, SmallButton } from "@/components/edit/fields";
 import { AccountsCard, IncomeCard } from "@/components/sections";
 import { PlansPanel, RecurringBillsPanel } from "@/components/setupPanels";
@@ -122,6 +123,14 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
         {p.tax && <p className="mt-3 text-xs text-muted">Per $1,000 client payment: {styleExample(r.savingsStyle, p.tax.setAsidePct)}, when checking can spare it.</p>}
       </Card>
     );
+    if (p.tax && p.incomeStreams.some((x) => !x.taxWithheld)) {
+      content = (
+        <div className="space-y-4">
+          {content}
+          <SplitOrderCard p={p} update={update} />
+        </div>
+      );
+    }
   } else if (section === "accounts") {
     content = (
       <div className="space-y-4">

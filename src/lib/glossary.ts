@@ -54,6 +54,10 @@ export const GLOSSARY = {
     title: "Payday Plan",
     body: "A plan for each upcoming client payment. Tax set-aside comes first, because no one withholds it for you. Then: what the next weeks need, a buffer top-up if your runway is below target, retirement (if the expected case can afford it), and whatever the low case says is truly yours to spend.",
   },
+  splitOrder: {
+    title: "Where each payment goes",
+    body: "Each client payment fills these steps from the top, each up to its amount. When a payment can't cover them all, the steps below wait for the next one. Whatever's left stays in checking. Your savings style sets a starting order and amounts; drag or edit to make it yours. Splits you've accepted keep their amounts.",
+  },
   moneyRules: {
     title: "Money rules",
     body: "Your cash-flow policy: how hard the Payday Plan saves, how much cushion stays in checking, and how predictable your income is. Runway only moves money checking can spare, and Push hard pauses itself when cash gets tight. Planning settings, not financial advice.",
