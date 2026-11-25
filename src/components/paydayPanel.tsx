@@ -6,11 +6,11 @@
 // src/lib/engine/actuals.ts; this file only shows it and calls them.
 
 import { useState } from "react";
-import { checklist, decisionFor, incoming, operatingAccount, overdueSteps, type ChecklistStep, type IncomingItem } from "@/lib/engine/actuals";
+import { checklist, decisionFor, incoming, operatingAccount, overdueSteps, paymentKey, surprises, type ChecklistStep, type IncomingItem } from "@/lib/engine/actuals";
 import type { SplitLeg, WindfallSplit } from "@/lib/engine/plan";
 import { centsToInput, parseDollars } from "@/lib/edit";
 import { addDays, fmtDate, usd } from "@/lib/format";
-import { acceptSplit, gotPaid, tickStep, unacceptSplit } from "@/lib/paydays";
+import { acceptSplit, gotPaid, ignoreDeposit, linkDeposit, simulateDeposit, splitSurprise, tickStep, unacceptSplit } from "@/lib/paydays";
 import type { PaydayLegKind, Profile } from "@/lib/types";
 import { MoneyInput } from "./edit/fields";
 import { Card, Chip } from "./ui";
@@ -102,7 +102,7 @@ export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: Wi
         <Checklist p={p} steps={list.steps} landsIn={list.landsIn} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} />
       )}
 
-      {!list?.receipt && <GotPaid p={p} w={w} update={update} streamName={streamName} />}
+      {!list?.receipt && !w.receipt && <GotPaid p={p} w={w} update={update} streamName={streamName} />}
     </div>
   );
 }
@@ -277,7 +277,7 @@ export function PaydayReminder({ p, onReview }: { p: Profile; onReview: (key: st
   const worst = due.reduce((a, b) => (b.days > a.days ? b : a));
   const amber = worst.days >= 3;
   return (
-    <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-tight/30" : "bg-accent-soft ring-accent/25"}`}>
+    <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-sun" : "bg-accent-soft ring-accent/25"}`}>
       <span>
         <strong>{worst.label}</strong> paid {usd(worst.receipt.amountCents)} on {fmtDate(worst.receipt.date)} · {worst.todo} move{worst.todo === 1 ? "" : "s"} to make
         {due.length > 1 && <span className="text-muted"> (and {due.length - 1} more payment{due.length > 2 ? "s" : ""})</span>}
@@ -328,3 +328,98 @@ export function IncomingCard({ p }: { p: Profile }) {
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// Money nobody planned for
+
+/**
+ * A big deposit nothing projected: ask what it was. Split it (it's income: tax first),
+ * it was one of the expected payments, or not income at all. One at a time.
+ */
+export function SurpriseAlert({ p, update, onSplit }: { p: Profile; update: Update; onSplit: (key: string) => void }) {
+  const list = surprises(p);
+  if (list.length === 0) return null;
+  const t = list[0];
+  // Payments still expected, to say "it was this one".
+  const open = incoming(p).items.filter((i) => i.status !== "received");
+  const paysOwnTax = Boolean(p.tax);
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-tight-soft px-4 py-2.5 text-sm ring-1 ring-sun">
+      <span>
+        Money you didn&apos;t plan for: <strong className="tabular">{usd(t.amountCents)}</strong> from <strong>{t.merchant}</strong> · {fmtDate(t.postedDate)}
+        {list.length > 1 && <span className="text-muted"> (+{list.length - 1} more)</span>}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            update((q) => splitSurprise(q, t));
+            onSplit(paymentKey(`oneoff-${t.id}`, t.postedDate));
+          }}
+          className="rounded-lg bg-accent px-3 py-1 text-xs font-bold text-white hover:bg-accent-strong"
+        >
+          {paysOwnTax ? "Split it" : "It's income"}
+        </button>
+        {open.length > 0 && (
+          <select
+            aria-label="It was an expected payment"
+            value=""
+            onChange={(e) => e.target.value && update((q) => linkDeposit(q, t.id, e.target.value))}
+            className="max-w-56 rounded-lg bg-surface px-2 py-1 text-xs font-bold text-accent-strong ring-1 ring-line"
+          >
+            <option value="">It was…</option>
+            {open.map((i) => (
+              <option key={i.key} value={i.key}>{i.label} ({usd(i.amountCents)}, {fmtDate(i.expectedDate)})</option>
+            ))}
+          </select>
+        )}
+        <button type="button" onClick={() => update((q) => ignoreDeposit(q, t.id))} className="rounded-lg px-2 py-1 text-xs font-bold text-muted hover:text-ink">
+          Not income
+        </button>
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Demo only: make money arrive, the way a bank feed would
+
+const SURPRISE_BY_PERSONA: Record<string, { from: string; amountCents: number }> = {
+  freelance: { from: "Venmo: Delgado family (engagement shoot)", amountCents: 240_000 },
+  steady: { from: "Zelle: weekend DJ gig", amountCents: 120_000 },
+};
+
+export function TryItBar({ p, update, onLanded }: { p: Profile; update: Update; onLanded: (key: string) => void }) {
+  // The next client payment still expected (not a paycheck: those don't come weeks early).
+  const next = incoming(p)
+    .items.filter((i) => i.status === "waiting" && !i.regular)
+    .sort((a, b) => (a.expectedDate < b.expectedDate ? -1 : 1))[0];
+  const surprise = SURPRISE_BY_PERSONA[p.slug];
+  if (!next && !surprise) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line px-4 py-2 text-sm">
+      <span className="text-xs font-extrabold uppercase tracking-wider text-muted">Try it</span>
+      {next && (
+        <button
+          type="button"
+          onClick={() => {
+            update((q) => simulateDeposit(q, next.streamName, next.amountCents));
+            onLanded(next.key);
+          }}
+          className="rounded-lg bg-surface px-3 py-1 text-xs font-bold text-accent-strong ring-1 ring-line hover:bg-accent-soft"
+        >
+          {next.streamName} pays {usd(next.amountCents)}
+        </button>
+      )}
+      {surprise && (
+        <button
+          type="button"
+          onClick={() => update((q) => simulateDeposit(q, surprise.from, surprise.amountCents))}
+          className="rounded-lg bg-surface px-3 py-1 text-xs font-bold text-accent-strong ring-1 ring-line hover:bg-accent-soft"
+        >
+          Money you didn&apos;t plan for
+        </button>
+      )}
+    </div>
+  );
+}

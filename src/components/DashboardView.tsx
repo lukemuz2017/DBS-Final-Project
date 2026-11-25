@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { GoalsPanel, WeekDetail, WeekStrip } from "@/components/forecastPanels";
 import { RefundPlanCard, RetirementCard } from "@/components/planCards";
 import { FreelanceSection } from "@/components/freelanceSection";
-import { PaydayReminder } from "@/components/paydayPanel";
+import { PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
 import { overdueSteps } from "@/lib/engine/actuals";
 import { flaggedRuns, runForWeek, SuggestionsButton, WeekTip } from "@/components/suggestions";
 import { ForecastChart } from "@/components/ForecastChart";
@@ -100,6 +100,8 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
       </div>
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
+        {store.mode === "demo" && <TryItBar p={p} update={update} onLanded={review} />}
+        <SurpriseAlert p={p} update={update} onSplit={review} />
         {p.profileType === "freelance" && <PaydayReminder p={p} onReview={review} />}
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
