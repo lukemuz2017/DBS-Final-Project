@@ -162,6 +162,21 @@ export interface Profile {
   ignoredDeposits?: string[];
   /** Deposits the user said were a specific expected payment ("It was Halden"): transaction id → payment key. */
   depositLinks?: Record<string, string>;
+  /** Where each payment goes (Money rules): the user's order and caps, over their style's preset. */
+  splitPolicy?: SplitPolicy;
+}
+
+/** A Payday Plan step, in the order a payment fills them. */
+export type StepId = "tax" | "bills" | "buffer" | "goals" | "retirement" | "spend";
+
+export interface SplitPolicy {
+  order?: StepId[];
+  /** Emergency fund: % of each payment after tax. */
+  bufferPct?: number;
+  /** Retirement: % of each payment after tax. */
+  retirementPct?: number;
+  /** Extra to spend: % of each payment after tax; null = whatever is left. */
+  spendPct?: number | null;
 }
 
 /** The parts of a Payday Plan split. */

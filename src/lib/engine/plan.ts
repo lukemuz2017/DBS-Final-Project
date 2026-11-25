@@ -9,12 +9,12 @@
 // 2026 limits (IRS, announced Nov 2025): IRA $7,500; 401(k) employee deferral $24,500;
 // SEP and Solo 401(k) total $72,000. Federal grad Direct Unsubsidized 2026-27: 8.07%.
 
-import { addDays, ceilHundred, daysBetween, fmtDate } from "../format";
+import { addDays, ceilHundred, daysBetween, fmtDate, usd } from "../format";
 import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, RecurringBill } from "../types";
 import { acceptedUpcoming, checklist, decisionFor, incoming, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
 import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
 import { goalPace } from "./goals";
-import { pauseToBalanced, resolveRules, type ResolvedRules } from "./rules";
+import { pauseToBalanced, resolveRules, SPEND_CAP_DEFAULT_PCT, type ResolvedRules } from "./rules";
 
 export const LIMITS_2026 = {
   ira: 750_000,
@@ -116,6 +116,8 @@ export interface WindfallSplit {
   accepted?: PaydayDecision;
   /** Set when the payment already landed (it's split as of tomorrow). */
   receipt?: PaydayReceipt;
+  /** Bills sit below a step that took money: how short checking could come up, and when (low case). */
+  shortfall?: { cents: number; date: string };
 }
 
 export interface PaydayPlan {
@@ -169,7 +171,7 @@ function buildPaydayPlan(p: Profile): PaydayPlan {
   // Push hard never squeezes everyday necessities: if it would leave less than the
   // user's minimum weekly spending (in the case Pay yourself plans on), fall back to Balanced.
   if (rules.applied === "push" && rules.minWeeklySpendCents > 0 && !coversMinimum(p, plan, rules)) {
-    return planWith(p, base, pauseToBalanced(rules, { reason: "necessities" }));
+    return planWith(p, base, pauseToBalanced(rules, { reason: "necessities" }, p));
   }
   return plan;
 }
@@ -303,76 +305,133 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     if (!movesPlannedElsewhere(e)) moves.push(...movesFor(e, destinations(d), buffer, retirement, toGoals));
   }
 
-  // Pass 1, payment by payment in date order: tax, buffer, retirement, goals.
+  // Spending is a commitment too when accepted; otherwise it's planned below.
+  const spent: CashEvent[] = [];
+  const spendMove = (e: CashEvent, cents: number): CashEvent => ({ ...move(e, "spend", "Spending from this payment", cents, undefined, false), fromPlan: false });
+  for (const e of incomes) {
+    const d = decided(e);
+    const s = d ? legOf(d, "spend")?.amountCents ?? 0 : 0;
+    if (s > 0) spent.push(spendMove(e, s));
+  }
+
+  // "Extra to spend" at the bottom of the order is decided after every payment's other
+  // steps (so spending never eats a later payment's savings); anywhere else it's decided
+  // in its place, with a cap.
+  const order = rules.order;
+  const spendLast = order[order.length - 1] === "spend";
+
+  // Pass 1, payment by payment in date order: the waterfall. Each step in the user's
+  // order gets up to its cap from what's left of the payment; when it runs out, the steps
+  // below wait for the next payment. "Bills & everyday spending" keeps what checking
+  // needs: steps below it can only use what checking can spare in the low case.
   const steps = incomes.map((e) => {
-    const r = room(e, moves);
+    const r = room(e, [...moves, ...spent]);
     const amount = e.amount.base;
     const d = decided(e);
     const month = e.date.base.slice(0, 7);
-    let tax: number, buffer: number, retirement: number, toGoals: number;
+    const got = { tax: 0, bills: 0, buffer: 0, retirement: 0, goals: 0, spend: 0 };
+    let shortfall: { cents: number; date: string } | undefined;
+    let left: number;
     if (d) {
       // Already reserved above.
-      tax = legOf(d, "tax")?.amountCents ?? 0;
-      buffer = legOf(d, "buffer")?.amountCents ?? 0;
-      retirement = legOf(d, "retirement")?.amountCents ?? 0;
-      toGoals = legOf(d, "goals")?.amountCents ?? 0;
+      got.tax = legOf(d, "tax")?.amountCents ?? 0;
+      got.buffer = legOf(d, "buffer")?.amountCents ?? 0;
+      got.retirement = legOf(d, "retirement")?.amountCents ?? 0;
+      got.goals = legOf(d, "goals")?.amountCents ?? 0;
+      got.spend = legOf(d, "spend")?.amountCents ?? 0;
+      left = Math.max(0, amount - got.tax - got.buffer - got.retirement - got.goals - got.spend);
     } else {
-      tax = round10((amount * p.tax!.setAsidePct) / 100);
-      const free = amount - tax;
-      let left = free;
-      buffer = bufferAccount ? floor10(Math.min(round10((free * rules.bufferPct) / 100), bufferGap, left, r.low)) : 0;
-      left -= buffer;
-      retirement = ret ? floor10(Math.min(round10((free * rules.retirementPct) / 100), retirementRoom, r.base - buffer, left)) : 0;
-      left -= retirement;
-      // Push hard saves ahead of the goal's pace.
-      const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
-      toGoals = goals.length ? floor10(Math.min(round10(monthLeft), goalRoom, r.low - buffer - retirement, left)) : 0;
-      bufferGap -= buffer;
-      retirementRoom -= retirement;
-      goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
-      goalRoom -= toGoals;
+      const tax = round10((amount * p.tax!.setAsidePct) / 100);
+      const afterTax = amount - tax;
+      // What checking needs from this payment: everything checking can't spare (low case).
+      const billsNeed = Math.max(0, afterTax - floor10(r.low));
+      // Retirement is judged on the expected case (a settled decision): it may also use
+      // the part of the bills reserve that only the low case needs.
+      const billsNeedExpected = Math.max(0, afterTax - floor10(r.base));
+      let remaining = amount;
+      const give = (cap: number) => {
+        const g = Math.max(0, Math.min(cap, remaining));
+        remaining -= g;
+        return g;
+      };
+      for (const step of order) {
+        if (step === "tax") got.tax = give(tax);
+        else if (step === "bills") {
+          got.bills = give(billsNeed);
+          if (got.bills < billsNeed) shortfall = { cents: billsNeed - got.bills, date: r.lowDate };
+        } else if (step === "buffer" && bufferAccount) got.buffer = give(floor10(Math.min(round10((afterTax * rules.bufferPct) / 100), bufferGap)));
+        else if (step === "retirement" && ret) {
+          const cap = floor10(Math.min(round10((afterTax * rules.retirementPct) / 100), retirementRoom));
+          // What's left, plus the low-case-only part of the bills reserve (if Bills came first).
+          const spareBills = Math.max(0, got.bills - billsNeedExpected);
+          const total = floor10(Math.min(cap, remaining + spareBills));
+          const fromRemaining = Math.min(total, remaining);
+          remaining -= fromRemaining;
+          got.bills -= total - fromRemaining;
+          got.retirement = total;
+        }
+        else if (step === "goals" && goals.length) {
+          // Push hard saves ahead of the goal's pace.
+          const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
+          got.goals = give(floor10(Math.min(round10(monthLeft), goalRoom)));
+        } else if (step === "spend" && !spendLast) got.spend = give(floor10((afterTax * (rules.spendPct ?? SPEND_CAP_DEFAULT_PCT)) / 100));
+      }
+      bufferGap -= got.buffer;
+      retirementRoom -= got.retirement;
+      goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + got.goals);
+      goalRoom -= got.goals;
+      if (got.spend > 0) spent.push(spendMove(e, got.spend));
+      left = remaining + got.bills; // bills money plus anything left over: it stays in checking
     }
-    const left = Math.max(0, amount - tax - buffer - retirement - toGoals);
     const to = destinations(d);
-    if (!d && !movesPlannedElsewhere(e)) moves.push(...movesFor(e, to, buffer, retirement, toGoals));
-    return { e, d, amount, tax, buffer, retirement, toGoals, left, to, lowDate: r.lowDate };
+    if (!d && !movesPlannedElsewhere(e)) {
+      moves.push(...movesFor(e, to, got.buffer, got.retirement, got.goals));
+      // Tax moved down the order and the payment ran out first: the forecast set aside the
+      // usual %, so put back what this split didn't set aside (it stays in checking).
+      const usualTax = round10((amount * p.tax!.setAsidePct) / 100);
+      if (got.tax < usualTax) {
+        moves.push({ ...move(e, "tax-short", `Less set aside for tax (your order) → ${accountName(p, operatingAccount(p)?.id) ?? "checking"}`, -(usualTax - got.tax), p.tax!.reserveAccountId, true) });
+      }
+    }
+    return { e, d, amount, tax: got.tax, buffer: got.buffer, retirement: got.retirement, toGoals: got.goals, inlineSpend: got.spend, bills: got.bills, left, to, lowDate: r.lowDate, shortfall };
   });
 
-  // Pass 2, after every saving step is planned: spending comes last, and must be safe in
-  // the low case. Planned spending counts against later payments' room.
-  const spent: CashEvent[] = [];
-  const spendMove = (e: CashEvent, cents: number): CashEvent => ({ ...move(e, "spend", "Spending from this payment", cents, undefined, false), fromPlan: false });
-  // Accepted spending is a commitment too: counted before earlier payments decide theirs.
-  const acceptedSpend = new Map(steps.filter((s) => s.d).map((s) => [s.e.id, Math.min(s.left, legOf(s.d!, "spend")?.amountCents ?? 0)]));
-  for (const s of steps) if (acceptedSpend.get(s.e.id)) spent.push(spendMove(s.e, acceptedSpend.get(s.e.id)!));
+  // Pass 2 (when "Extra to spend" is last): after every payment's other steps, spending
+  // takes what's left over, only as much as is safe in the low case (and its cap, if set).
   const splits = steps.map((s) => {
-    const r = room(s.e, [...moves, ...spent]);
-    const spend = s.d ? acceptedSpend.get(s.e.id) ?? 0 : floor10(Math.min(s.left, r.low));
-    if (spend > 0 && !s.d) spent.push(spendMove(s.e, spend));
-    const keep = s.left - spend;
+    let spend = s.inlineSpend;
+    if (!s.d && spendLast) {
+      const r = room(s.e, [...moves, ...spent]);
+      const leftover = s.left - s.bills;
+      const cap = rules.spendPct === null ? leftover : floor10(((s.amount - s.tax) * rules.spendPct) / 100);
+      spend = floor10(Math.max(0, Math.min(leftover, r.low, cap)));
+      if (spend > 0) spent.push(spendMove(s.e, spend));
+    }
+    const keep = s.d ? s.left : s.left - (spendLast ? spend : 0);
     const checkingId = operatingAccount(p)?.id;
     const taxTo = s.d ? legOf(s.d, "tax")?.toAccountId ?? p.tax!.reserveAccountId : p.tax!.reserveAccountId;
 
     const legs: SplitLeg[] = [
       { kind: "tax" as const, label: "Tax set-aside", account: accountName(p, taxTo), toAccountId: taxTo, amountCents: s.tax },
-      { kind: "keep" as const, label: "Keep for upcoming bills", account: accountName(p, checkingId), toAccountId: checkingId, amountCents: keep },
+      { kind: "keep" as const, label: "Bills & everyday spending", account: accountName(p, checkingId), toAccountId: checkingId, amountCents: keep },
       { kind: "buffer" as const, label: "Top up your buffer", account: accountName(p, s.to.buffer), toAccountId: s.to.buffer, amountCents: s.buffer },
       { kind: "retirement" as const, label: "Retirement", account: accountName(p, s.to.retirement), toAccountId: s.to.retirement, amountCents: s.retirement },
       { kind: "goals" as const, label: goalLabel, account: accountName(p, s.to.goals), toAccountId: s.to.goals, amountCents: s.toGoals },
-      { kind: "spend" as const, label: "Yours to spend", amountCents: spend },
+      { kind: "spend" as const, label: "Extra to spend", amountCents: spend },
     ].filter((l) => l.amountCents > 0);
 
     const wanted = Boolean(bufferAccount) || goals.length > 0;
-    const note =
-      wanted && s.buffer === 0 && s.toGoals === 0 && keep > 0
+    const note = s.shortfall
+      ? `Bills come after other steps in your order: checking could come up ${usd(s.shortfall.cents)} short around ${fmtDate(s.shortfall.date)} in the low case.`
+      : wanted && s.buffer === 0 && s.toGoals === 0 && keep > 0
         ? `Savings and goals wait: checking needs this money around ${fmtDate(s.lowDate)} in the low case.`
-        : ret && s.retirement === 0
-          ? "Retirement waits this time: even the expected case is tight after this payment."
+        : ret && s.retirement === 0 && keep > 0
+          ? "Retirement waits this time: checking needs the rest after this payment."
           : spend === 0 && keep > 0
             ? "Nothing extra to spend yet: the low case still needs the rest for the weeks ahead."
             : undefined;
     const receipt = landedIds.has(s.e.id) ? landedItems.find((i) => i.key === s.e.paymentKey)?.receipt : undefined;
-    return { event: s.e, amountCents: s.amount, legs, note: s.d ? undefined : note, key: s.e.paymentKey, accepted: s.d, receipt };
+    return { event: s.e, amountCents: s.amount, legs, note: s.d ? undefined : note, key: s.e.paymentKey, accepted: s.d, receipt, shortfall: s.d ? undefined : s.shortfall };
   });
 
   return { splits, events: moves, lookahead: lastLow > addDays(p.today, 28) ? lastLow : addDays(p.today, 28), rules };

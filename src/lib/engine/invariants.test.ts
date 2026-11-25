@@ -17,9 +17,15 @@ import { forecastWithPlan, paydayPlan } from "./plan";
 import { everydaySpending } from "./spending";
 
 const STYLES: SavingsStyle[] = ["safe", "balanced", "push"];
-const PROFILES: { name: string; p: Profile }[] = ALL_DEMO_PROFILES.flatMap((p) =>
-  STYLES.map((s) => ({ name: `${p.slug} / ${s}`, p: { ...p, rules: { ...p.rules, savingsStyle: s } } as Profile })),
-);
+// Custom "where each payment goes" orders, including the risky ones (tax and bills last).
+const ORDERS: { name: string; policy: NonNullable<Profile["splitPolicy"]> }[] = [
+  { name: "upside down", policy: { order: ["spend", "goals", "retirement", "buffer", "bills", "tax"], spendPct: 15, bufferPct: 60, retirementPct: 40 } },
+  { name: "retirement first", policy: { order: ["retirement", "tax", "bills", "goals", "buffer", "spend"], retirementPct: 50 } },
+];
+const PROFILES: { name: string; p: Profile }[] = [
+  ...ALL_DEMO_PROFILES.flatMap((p) => STYLES.map((s) => ({ name: `${p.slug} / ${s}`, p: { ...p, rules: { ...p.rules, savingsStyle: s } } as Profile }))),
+  ...ALL_DEMO_PROFILES.flatMap((p) => ORDERS.map((o) => ({ name: `${p.slug} / ${o.name}`, p: { ...p, splitPolicy: o.policy } as Profile }))),
+];
 
 /** Base-case total of `events` that land after today and on or before `end`. */
 function sumThrough(events: CashEvent[], end: string, today: string, amount: (e: CashEvent) => number = (e) => e.amount.base) {
@@ -37,17 +43,48 @@ describe.each(PROFILES)("money invariants: $name", ({ p }) => {
   const cashPlan = forecastWithPlan(p, { scope: "cash" });
   const planMoves = paydayPlan(p).events;
 
+  // The one indirect effect a plan move can have: when it changes how much is set aside for
+  // tax (an order with Tax low, a payment that runs out first), tax savings covers that much
+  // less of the tax bill, and checking pays the difference on the due date. Kept now, paid
+  // later: every cent of difference must still be one of these two.
+  const earmarkedThrough = (f: Forecast, end: string) => sumThrough(f.events.filter((e) => e.kind === "tax"), end, p.today, (e) => e.earmarkedCents ?? 0);
+
   it("takes every Payday Plan move out of checking exactly once", () => {
     for (const [i, w] of checkingPlan.weeks.entries()) {
-      expect(w.endBase - checking.weeks[i].endBase).toBe(sumThrough(planMoves, w.end, p.today));
+      const taxBillShift = earmarkedThrough(checkingPlan, w.end) - earmarkedThrough(checking, w.end);
+      expect(w.endBase - checking.weeks[i].endBase).toBe(sumThrough(planMoves, w.end, p.today) + taxBillShift);
     }
   });
 
   it("leaves Checking + savings unchanged by moves into savings; only retirement moves leave it", () => {
     const leavesCash = planMoves.filter((e) => !intoCountedSavings(p)(e));
     for (const [i, w] of cashPlan.weeks.entries()) {
-      expect(w.endBase - cash.weeks[i].endBase).toBe(sumThrough(leavesCash, w.end, p.today));
+      const taxBillShift = earmarkedThrough(cashPlan, w.end) - earmarkedThrough(cash, w.end);
+      expect(w.endBase - cash.weeks[i].endBase).toBe(sumThrough(leavesCash, w.end, p.today) + taxBillShift);
     }
+  });
+
+  it("moves exactly what each split shows, and each split accounts for the whole payment", () => {
+    const splits = paydayPlan(p).splits;
+    for (const w of splits) {
+      expect(w.legs.reduce((s, l) => s + l.amountCents, 0), `split of ${w.event.id}`).toBe(w.amountCents);
+      // Landed payments with an accepted split move through their checklist (pending moves).
+      if (w.receipt && w.accepted) continue;
+      const mine = planMoves.filter((m) => m.id.startsWith("plan-") && m.id.endsWith(`-${w.event.id}`) && !m.id.startsWith("plan-tax-short-"));
+      const shown = w.legs.filter((l) => l.kind === "buffer" || l.kind === "retirement" || l.kind === "goals").reduce((s, l) => s + l.amountCents, 0);
+      expect(-mine.reduce((s, m) => s + m.amount.base, 0), `moves for ${w.event.id}`).toBe(shown);
+    }
+    // And nothing else: every plan move (whatever its id) belongs to a split shown above, or
+    // to a landed payment's checklist (pending-*), or puts back tax not set aside.
+    const shownAll = splits.filter((w) => !(w.receipt && w.accepted)).flatMap((w) => w.legs).filter((l) => l.kind === "buffer" || l.kind === "retirement" || l.kind === "goals").reduce((s, l) => s + l.amountCents, 0);
+    const movedAll = planMoves.filter((m) => !m.id.startsWith("pending-") && !m.id.startsWith("plan-tax-short-")).reduce((s, m) => s - m.amount.base, 0);
+    expect(movedAll).toBe(shownAll);
+  });
+
+  it("only shifts a tax bill onto checking when the plan sets aside less tax than usual", () => {
+    const setAsideLess = planMoves.some((e) => e.id.startsWith("plan-tax-short"));
+    const last = checkingPlan.weeks.at(-1)!.end;
+    if (!setAsideLess) expect(earmarkedThrough(checkingPlan, last)).toBe(earmarkedThrough(checking, last));
   });
 
   it("makes Checking + savings equal checking plus savings, week by week (nothing lost or doubled)", () => {
