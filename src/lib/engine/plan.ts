@@ -274,7 +274,36 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     if (ev) moves.push(ev);
   }
 
-  // Pass 1, payment by payment: tax, buffer, retirement, goals.
+  const destinations = (d: PaydayDecision | undefined) => ({
+    buffer: d ? legOf(d, "buffer")?.toAccountId : bufferAccount?.id,
+    retirement: d ? legOf(d, "retirement")?.toAccountId : ret?.accountId,
+    goals: d ? legOf(d, "goals")?.toAccountId : goalsAccountId,
+  });
+  const movesFor = (e: CashEvent, to: ReturnType<typeof destinations>, buffer: number, retirement: number, toGoals: number) =>
+    [
+      buffer > 0 && move(e, "buffer", `Buffer top-up → ${accountName(p, to.buffer)}`, buffer, to.buffer, true),
+      retirement > 0 && move(e, "retirement", `Retirement → ${accountName(p, to.retirement) ?? "retirement"}`, retirement, to.retirement, false),
+      toGoals > 0 && move(e, "goals", `${goalLabel} → ${accountName(p, to.goals) ?? "goal savings"}`, toGoals, to.goals, true),
+    ].filter((x): x is CashEvent => Boolean(x));
+
+  // Accepted splits are commitments, whatever their date: reserve them first (what each
+  // goal, the buffer and retirement still need, and their moves out of checking), so the
+  // payments still to be split fill around them in date order instead of on top of them.
+  for (const e of incomes) {
+    const d = decided(e);
+    if (!d) continue;
+    const buffer = legOf(d, "buffer")?.amountCents ?? 0;
+    const retirement = legOf(d, "retirement")?.amountCents ?? 0;
+    const toGoals = legOf(d, "goals")?.amountCents ?? 0;
+    bufferGap -= buffer;
+    retirementRoom -= retirement;
+    goalRoom -= toGoals;
+    const month = e.date.base.slice(0, 7);
+    goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
+    if (!movesPlannedElsewhere(e)) moves.push(...movesFor(e, destinations(d), buffer, retirement, toGoals));
+  }
+
+  // Pass 1, payment by payment in date order: tax, buffer, retirement, goals.
   const steps = incomes.map((e) => {
     const r = room(e, moves);
     const amount = e.amount.base;
@@ -282,6 +311,7 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     const month = e.date.base.slice(0, 7);
     let tax: number, buffer: number, retirement: number, toGoals: number;
     if (d) {
+      // Already reserved above.
       tax = legOf(d, "tax")?.amountCents ?? 0;
       buffer = legOf(d, "buffer")?.amountCents ?? 0;
       retirement = legOf(d, "retirement")?.amountCents ?? 0;
@@ -297,37 +327,28 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
       // Push hard saves ahead of the goal's pace.
       const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
       toGoals = goals.length ? floor10(Math.min(round10(monthLeft), goalRoom, r.low - buffer - retirement, left)) : 0;
+      bufferGap -= buffer;
+      retirementRoom -= retirement;
+      goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
+      goalRoom -= toGoals;
     }
-    bufferGap -= buffer;
-    retirementRoom -= retirement;
-    goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
-    goalRoom -= toGoals;
     const left = Math.max(0, amount - tax - buffer - retirement - toGoals);
-
-    const to = {
-      buffer: d ? legOf(d, "buffer")?.toAccountId : bufferAccount?.id,
-      retirement: d ? legOf(d, "retirement")?.toAccountId : ret?.accountId,
-      goals: d ? legOf(d, "goals")?.toAccountId : goalsAccountId,
-    };
-    if (!movesPlannedElsewhere(e)) {
-      moves.push(
-        ...[
-          buffer > 0 && move(e, "buffer", `Buffer top-up → ${accountName(p, to.buffer)}`, buffer, to.buffer, true),
-          retirement > 0 && move(e, "retirement", `Retirement → ${accountName(p, to.retirement) ?? "retirement"}`, retirement, to.retirement, false),
-          toGoals > 0 && move(e, "goals", `${goalLabel} → ${accountName(p, to.goals) ?? "goal savings"}`, toGoals, to.goals, true),
-        ].filter((x): x is CashEvent => Boolean(x)),
-      );
-    }
+    const to = destinations(d);
+    if (!d && !movesPlannedElsewhere(e)) moves.push(...movesFor(e, to, buffer, retirement, toGoals));
     return { e, d, amount, tax, buffer, retirement, toGoals, left, to, lowDate: r.lowDate };
   });
 
   // Pass 2, after every saving step is planned: spending comes last, and must be safe in
   // the low case. Planned spending counts against later payments' room.
   const spent: CashEvent[] = [];
+  const spendMove = (e: CashEvent, cents: number): CashEvent => ({ ...move(e, "spend", "Spending from this payment", cents, undefined, false), fromPlan: false });
+  // Accepted spending is a commitment too: counted before earlier payments decide theirs.
+  const acceptedSpend = new Map(steps.filter((s) => s.d).map((s) => [s.e.id, Math.min(s.left, legOf(s.d!, "spend")?.amountCents ?? 0)]));
+  for (const s of steps) if (acceptedSpend.get(s.e.id)) spent.push(spendMove(s.e, acceptedSpend.get(s.e.id)!));
   const splits = steps.map((s) => {
     const r = room(s.e, [...moves, ...spent]);
-    const spend = s.d ? Math.min(s.left, legOf(s.d, "spend")?.amountCents ?? 0) : floor10(Math.min(s.left, r.low));
-    if (spend > 0) spent.push({ ...move(s.e, "spend", "Spending from this payment", spend, undefined, false), fromPlan: false });
+    const spend = s.d ? acceptedSpend.get(s.e.id) ?? 0 : floor10(Math.min(s.left, r.low));
+    if (spend > 0 && !s.d) spent.push(spendMove(s.e, spend));
     const keep = s.left - spend;
     const checkingId = operatingAccount(p)?.id;
     const taxTo = s.d ? legOf(s.d, "tax")?.toAccountId ?? p.tax!.reserveAccountId : p.tax!.reserveAccountId;

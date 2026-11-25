@@ -142,3 +142,42 @@ describe("the demo's 'Try it' stories", () => {
     expect(forecast(linked).events.some((e) => e.paymentKey === halden.key && e.kind === "income")).toBe(false);
   });
 });
+
+describe("accepted splits are commitments; the rest fill around them in date order", () => {
+  // Everything after tax toward the $2,500 camera-body goal (up to cap).
+  const goalHeavy = (p: Profile, idx: number, cap = 250_000) => {
+    const w = windfallSplits(p)[idx];
+    const others = w.legs.filter((l) => l.kind === "tax");
+    const used = others.reduce((s, l) => s + l.amountCents, 0);
+    const goal = Math.min(cap, w.amountCents - used);
+    return acceptSplit(p, w, { legs: [...others, { kind: "goals", label: "Goal", amountCents: goal, toAccountId: "f-goals" }, { kind: "keep", label: "Keep", amountCents: w.amountCents - used - goal }], adjusted: true });
+  };
+  const goalOf = (w: ReturnType<typeof windfallSplits>[number]) => w.legs.find((l) => l.kind === "goals")?.amountCents ?? 0;
+  const totalGoal = (p: Profile) => windfallSplits(p).reduce((s, w) => s + goalOf(w), 0);
+  const GOAL_LEFT = 250_000; // Jordan has $0 saved toward it
+
+  it("accepting an earlier payment's bigger goal amount shrinks the later suggestions", () => {
+    const before = windfallSplits(jordan);
+    expect(goalOf(before[1])).toBeGreaterThan(0); // Nov 30 suggests some goal money
+    const p = goalHeavy(jordan, 0); // Nov 23 puts all it can toward the goal
+    expect(goalOf(windfallSplits(p)[1])).toBe(0); // November's goal pace is already met
+  });
+
+  it("accepting a later payment first takes it out of the earlier, unaccepted suggestions", () => {
+    const last = windfallSplits(jordan).length - 1;
+    const p = goalHeavy(jordan, last); // Jan 6 funds the whole $2,500 goal
+    const splits = windfallSplits(p);
+    expect(goalOf(splits[last])).toBe(GOAL_LEFT);
+    expect(splits.slice(0, last).map(goalOf)).toEqual(splits.slice(0, last).map(() => 0));
+  });
+
+  it("never suggests more for a goal than it still needs after what you accepted", () => {
+    for (const p of [jordan, goalHeavy(jordan, 0), goalHeavy(jordan, 2), goalHeavy(jordan, 4), goalHeavy(goalHeavy(jordan, 4), 0, 50_000)]) {
+      const splits = windfallSplits(p);
+      const accepted = splits.filter((w) => w.accepted).reduce((s, w) => s + goalOf(w), 0);
+      const suggested = splits.filter((w) => !w.accepted).reduce((s, w) => s + goalOf(w), 0);
+      expect(suggested).toBeLessThanOrEqual(Math.max(0, GOAL_LEFT - accepted));
+    }
+    expect(totalGoal(jordan)).toBeLessThanOrEqual(GOAL_LEFT);
+  });
+});
