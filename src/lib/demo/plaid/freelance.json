@@ -1,0 +1,915 @@
+{
+ "source": "plaid-sandbox",
+ "institution": "First Platypus Bank",
+ "fetchedAt": "2026-11-24T15:28:59.872Z",
+ "personaToday": "2026-11-13",
+ "accounts": [
+  {
+   "id": "f-card",
+   "institution": "Amex",
+   "name": "Blue Business Cash",
+   "mask": "1007",
+   "type": "credit_card",
+   "tier": "excluded",
+   "balanceCents": -88000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z",
+   "paysInFull": true,
+   "paymentDueDay": 22
+  },
+  {
+   "id": "f-chk",
+   "institution": "Chase",
+   "name": "Total Checking",
+   "mask": "2290",
+   "type": "checking",
+   "tier": "operating",
+   "balanceCents": 1460000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z"
+  },
+  {
+   "id": "f-tax",
+   "institution": "Marcus",
+   "name": "Tax savings",
+   "mask": "5512",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 480000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z"
+  },
+  {
+   "id": "f-bh",
+   "institution": "B&H Payboo",
+   "name": "Gear financing",
+   "mask": "6620",
+   "type": "loan",
+   "tier": "excluded",
+   "balanceCents": -189000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z"
+  },
+  {
+   "id": "f-sep",
+   "institution": "Fidelity",
+   "name": "SEP IRA",
+   "mask": "7140",
+   "type": "investment",
+   "tier": "long_term",
+   "balanceCents": 1460000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z"
+  },
+  {
+   "id": "f-emg",
+   "institution": "Ally",
+   "name": "Emergency fund",
+   "mask": "8834",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 320000,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z",
+   "purpose": "emergency"
+  },
+  {
+   "id": "f-goals",
+   "institution": "Ally",
+   "name": "Goals savings",
+   "mask": "8851",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 0,
+   "balanceAsOf": "2026-11-24T15:28:59.872Z",
+   "purpose": "goals"
+  }
+ ],
+ "transactions": [
+  {
+   "id": "PxGpvXkmZefa1MoMkAy7Ixl7w971odcoaZzN3",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-13",
+   "amountCents": -2121,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "NBW1vb8AjwuxGPePj3bquG7PxqPeAZFydmM7R",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-12",
+   "amountCents": -21000,
+   "merchant": "B&H Payboo financing",
+   "category": "Loan payment"
+  },
+  {
+   "id": "4zl8NjnMkvCZeNrNzgXlI4md3gdQNRiJz7a3j",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-11",
+   "amountCents": -552,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "a8jVvy6orduWPzQzMkV7h3ojEBj7X5uZwLgej",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-11",
+   "amountCents": -5131,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "3rmg4wnQXBfXz4w4M93Qua3mKwmrZ4iZ63985",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-10",
+   "amountCents": -7000,
+   "merchant": "Adobe",
+   "category": "Services"
+  },
+  {
+   "id": "dkQVvaMG3dfnNxGxQMVRck95ej5WVMSJKe465",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-10",
+   "amountCents": -2776,
+   "merchant": "Lyft",
+   "category": "Transportation"
+  },
+  {
+   "id": "xGzV1wDEWBHJnLoLKgZEU5MgjegLa3i6jvDAW",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-10",
+   "amountCents": -4000,
+   "merchant": "Transfer to Fidelity SEP IRA",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "BM7xEdLrKluMvyWyeRD7IjBVrNVynJc4En3La",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": 60000,
+   "merchant": "Pixieset: mini-session deposits",
+   "category": "Income"
+  },
+  {
+   "id": "rGbVky7jWRHjbdQdL5VwTMb5LE5rkes74gZDp",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": -1540,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "zG3qpxlnwMHVjx8xrAQKfmeWNAWQw5tlrWxge",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": -1008,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "KKgQv9ApNaSzbyayZdV4szyAvDApJ8CRqbzmn",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-08",
+   "amountCents": -805,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "qGnVPpJN1XHJDxexRGv1UMeay1aPRzsgGkwVV",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-08",
+   "amountCents": -5162,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lG8Vx5mqQWHdwK4Kpn8XIdlZpVZg95cpQ8brE",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-06",
+   "amountCents": -687,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "k6g53jMJQbuxDq9qZ4vyuaQjxljDRGiLnKZ8J",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-05",
+   "amountCents": -40000,
+   "merchant": "Gowanus Light Studio share",
+   "category": "Services"
+  },
+  {
+   "id": "5BqEPGnLMxun6PwPZydqcDq7xV76pdi5lMNpZ",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-04",
+   "amountCents": -1416,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "JqoevRw1NaSrj9d94wyGSJAgx9glKjuB3qR5B",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-04",
+   "amountCents": -737,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wGrVM9RgXAH1d5p5XzveTJKBXZBkRbuPwjWlg",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -3113,
+   "merchant": "Lyft",
+   "category": "Transportation"
+  },
+  {
+   "id": "DLQaAjnxzRcepKDKw14QSPvJKVJ4qeC3Dx6Xl",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-02",
+   "amountCents": -1377,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "VjKAvGZly1ie4DLDmBqlSVX17L1pykt91eKnb",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-02",
+   "amountCents": -676,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "XeknvEbzV1HZ6MjMWwG1IX6ypQyD7gibZqexr",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-02",
+   "amountCents": -1628,
+   "merchant": "Lyft",
+   "category": "Transportation"
+  },
+  {
+   "id": "63KWjNnobmf6wQeQq4aKiRb6Zn6Vr7i8ZLdx5",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -808,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "9aBnQNRGMVhg3okoQDPBHmA7dx7JMyt41aZEG",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -285000,
+   "merchant": "Rent: Bedford Ave LLC",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "RabgvXwRyVhNmABAlDoMSq5vgdv9LjFay3nGy",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -4503,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "vwKVZ9gpW5SeoPmPBqv8SNbqeEqRBMfqmA8Xx",
+   "accountId": "f-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -68000,
+   "merchant": "New York State Department of Health",
+   "category": "Services"
+  },
+  {
+   "id": "yXBlLzkAW3unL3G3k5wocxP5WG5Nmzc4meEDa",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-31",
+   "amountCents": -1597,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "mGEVdZMrXLHankNk97vgI16BVkBpgDIgNz1AE",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-30",
+   "amountCents": -800,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "AZj38bwqkQFJv7y7RbljUZ85Ee5MGwt9DEgoQ",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -78000,
+   "merchant": "Transfer to Marcus Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "Gg1PvBnjx3tlGQXQBwd3fw8ZqoZ91at6vybn4",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -18000,
+   "merchant": "Transfer to Fidelity SEP IRA",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "bG7VvQD8z3HA9BlBvzVDs4xgVXgEkZimjQW35",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -833,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "j9oVBXLwmZUerDGDl6vXSkyQbVQ6xES6dqJwJ",
+   "accountId": "f-tax",
+   "postedDate": "2026-10-28",
+   "amountCents": 78000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "nGWVa1RBQpH4jzPzmEvwToGMDlMVLjiARwzGy",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -1446,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "EpZ4GEVaBNuAENbNRvarsPy9w19XpBC47JoEx",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-27",
+   "amountCents": -1079,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "W7rGvgXKy8UQnABA97XwsbBgd7gRrAC68Kp4z",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-27",
+   "amountCents": 260000,
+   "merchant": "Stripe: Park–Adeyemi wedding (final)",
+   "category": "Income"
+  },
+  {
+   "id": "8dzGeVJWjwF9BGvG3ENzUydGe9GamJuW6j9rp",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": -675,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "4zl8NjnMkvCZeNrNzgXlI4mdGV4D7nfJkdPdR",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-24",
+   "amountCents": -1488,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "a8jVvy6orduWPzQzMkV7h3ojmR3Z8bSZP7M7D",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": -774,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "3rmg4wnQXBfXz4w4M93Qua3mgDaLPdFZPqxq3",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-22",
+   "amountCents": -2299,
+   "merchant": "Lyft",
+   "category": "Transportation"
+  },
+  {
+   "id": "9aBnQNRGMVhg3okoQDPBHmA76vmobwh4nR645",
+   "accountId": "f-card",
+   "postedDate": "2026-10-22",
+   "amountCents": 112000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "BM7xEdLrKluMvyWyeRD7IjBVlojRGwf4ZwlwN",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-22",
+   "amountCents": -112000,
+   "merchant": "Amex payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "dkQVvaMG3dfnNxGxQMVRck951zkEyaFJGZpZa",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-22",
+   "amountCents": -764,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "xGzV1wDEWBHJnLoLKgZEU5MgqG5bmQU6NnbnV",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-22",
+   "amountCents": -1598,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "rGbVky7jWRHjbdQdL5VwTMb5ZAMG7qI7olzlE",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-21",
+   "amountCents": -884,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "zG3qpxlnwMHVjx8xrAQKfmeW7Mmpgohlqonoz",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-21",
+   "amountCents": -851,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "KKgQv9ApNaSzbyayZdV4szyAQNzdPWfRnVQVe",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -795,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "qGnVPpJN1XHJDxexRGv1UMeanQMWJqIgod3dw",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -12500,
+   "merchant": "Transfer to Fidelity SEP IRA",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "k6g53jMJQbuxDq9qZ4vyuaQjNga6JbFLwWvxM",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": -568,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lG8Vx5mqQWHdwK4Kpn8XIdlZ8edGxrCpJZxL9",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": 180000,
+   "merchant": "Halden Media LLC",
+   "category": "Income"
+  },
+  {
+   "id": "JqoevRw1NaSrj9d94wyGSJAgPzJwVBcBZdPbV",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-17",
+   "amountCents": -973,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "5BqEPGnLMxun6PwPZydqcDq71zDXamF5gZmxa",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-16",
+   "amountCents": -8100,
+   "merchant": "Con Edison",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "DLQaAjnxzRcepKDKw14QSPvJM9P3mBu3nvMzG",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-15",
+   "amountCents": -2375,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "VjKAvGZly1ie4DLDmBqlSVX1egV36bt9RWr6A",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-15",
+   "amountCents": -995,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wGrVM9RgXAH1d5p5XzveTJKBz8JE16cPLr8gD",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-15",
+   "amountCents": 13800,
+   "merchant": "Stocksy United",
+   "category": "Income"
+  },
+  {
+   "id": "XeknvEbzV1HZ6MjMWwG1IX6yz9XdmNibyda5J",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-13",
+   "amountCents": -1465,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "63KWjNnobmf6wQeQq4aKiRb6PmRjaAF8Gg5rz",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": -5494,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "RabgvXwRyVhNmABAlDoMSq5vDAqVyWIaJREzw",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": -21000,
+   "merchant": "B&H Payboo financing",
+   "category": "Loan payment"
+  },
+  {
+   "id": "9aBnQNRGMVhg3okoQDPBHmA76vmobwh4nR6lE",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-10",
+   "amountCents": -7000,
+   "merchant": "Adobe",
+   "category": "Services"
+  },
+  {
+   "id": "vwKVZ9gpW5SeoPmPBqv8SNbqmvNk1DiqlWdol",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-10",
+   "amountCents": -2272,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "mGEVdZMrXLHankNk97vgI16Bex1yb5CgPLa74",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -2572,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "yXBlLzkAW3unL3G3k5wocxP51qxXEQt45yBrW",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -834,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "bG7VvQD8z3HA9BlBvzVDs4xgpJ4G8DfmzVeGm",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-08",
+   "amountCents": -1042,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "AZj38bwqkQFJv7y7RbljUZ85mVZb64c9y1mWR",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": -84000,
+   "merchant": "Transfer to Marcus Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "Gg1PvBnjx3tlGQXQBwd3fw8ZdvwWmVC681dWW",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": -19500,
+   "merchant": "Transfer to Fidelity SEP IRA",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "bG7VvQD8z3HA9BlBvzVDs4xgpJ4G8DfmzVemW",
+   "accountId": "f-tax",
+   "postedDate": "2026-10-07",
+   "amountCents": 84000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "nGWVa1RBQpH4jzPzmEvwToGMwgoWyBcAE6486",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": -640,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "EpZ4GEVaBNuAENbNRvarsPy9NEPveVu4VXNjM",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-06",
+   "amountCents": -3860,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "W7rGvgXKy8UQnABA97XwsbBgZlbz5Dt6vlVWN",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-06",
+   "amountCents": 280000,
+   "merchant": "Stripe: Ramos wedding (final)",
+   "category": "Income"
+  },
+  {
+   "id": "8dzGeVJWjwF9BGvG3ENzUydGBpy5WlIWzwBxB",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-05",
+   "amountCents": -786,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "gG1VKZMvaAHAz4B4xmVJsBVdpzB86EtErgJlB",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-05",
+   "amountCents": -40000,
+   "merchant": "Gowanus Light Studio share",
+   "category": "Services"
+  },
+  {
+   "id": "oGAV4N1xmXHmyBjBXa8WTybpEgyG1JIorRmX9",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-04",
+   "amountCents": -1016,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Lr8ZvypgNjfBaMyMQAGoixkp5lxWP9tkoP5Lx",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-03",
+   "amountCents": -5678,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "pyGVNpMaRLSA13G3pv8asnxdWgnom9FpkLdDr",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-03",
+   "amountCents": -1072,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "1qnpd36PMySL3XrXZVzAIwXeLRw9B1Cp351Qz",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-02",
+   "amountCents": -891,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "MzkMvGgENwC3dN7NlKwRHEwgrQEeNDFLz9rDB",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-02",
+   "amountCents": -6295,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Qdnowgp9GVFvbA7AMkXpty9Z76yQdbIwzpVkd",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -68000,
+   "merchant": "New York State Department of Health",
+   "category": "Services"
+  },
+  {
+   "id": "ZZ3VXDEdygFvrAzA7gVqtZR8JwZybXcezgB8K",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -1071,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "eGZVlQMbxaHJ6drdgXVmUodzZVo9DjcrELGM4",
+   "accountId": "f-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -285000,
+   "merchant": "Rent: Bedford Ave LLC",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "7xrA73R85Qfgz7l7je4rHG9jy3G6RvcdjgqNk",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-30",
+   "amountCents": -512,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "j9oVBXLwmZUerDGDl6vXSkyQDJkoP3F6w1eyW",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-27",
+   "amountCents": -1538,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "PxGpvXkmZefa1MoMkAy7Ixl7gLxEjVtoJ7Rw5",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-26",
+   "amountCents": -2885,
+   "merchant": "Lyft",
+   "category": "Transportation"
+  },
+  {
+   "id": "NBW1vb8AjwuxGPePj3bquG7PwVGQD6cyxWwr8",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-25",
+   "amountCents": -705,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "4zl8NjnMkvCZeNrNzgXlI4mdGV4D7nfJkdPgR",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-23",
+   "amountCents": -686,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "a8jVvy6orduWPzQzMkV7h3ojmR3Z8bSZP7MRD",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-23",
+   "amountCents": -1265,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "dkQVvaMG3dfnNxGxQMVRck951zkEyaFJGZpPa",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-23",
+   "amountCents": -4958,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "3rmg4wnQXBfXz4w4M93Qua3mgDaLPdFZPqxw3",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -93000,
+   "merchant": "Transfer to Marcus Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "BM7xEdLrKluMvyWyeRD7IjBVlojRGwf4Zwl7N",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -96000,
+   "merchant": "Amex payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "nGWVa1RBQpH4jzPzmEvwToGMwgoWyBcAE646x",
+   "accountId": "f-tax",
+   "postedDate": "2026-09-22",
+   "amountCents": 93000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "xGzV1wDEWBHJnLoLKgZEU5MgqG5bmQU6Nnb9V",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -21500,
+   "merchant": "Transfer to Fidelity SEP IRA",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "yXBlLzkAW3unL3G3k5wocxP51qxXEQt45yB4x",
+   "accountId": "f-card",
+   "postedDate": "2026-09-22",
+   "amountCents": 96000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "KKgQv9ApNaSzbyayZdV4szyAQNzdPWfRnVQ6e",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-21",
+   "amountCents": -1174,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "rGbVky7jWRHjbdQdL5VwTMb5ZAMG7qI7olzyE",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-21",
+   "amountCents": -685,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "zG3qpxlnwMHVjx8xrAQKfmeW7MmpgohlqonEz",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-21",
+   "amountCents": 310000,
+   "merchant": "Stripe: Okoye–Lin wedding (final)",
+   "category": "Income"
+  },
+  {
+   "id": "lG8Vx5mqQWHdwK4Kpn8XIdlZ8edGxrCpJZx19",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-20",
+   "amountCents": -1219,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "qGnVPpJN1XHJDxexRGv1UMeanQMWJqIgod3Jw",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-20",
+   "amountCents": -1082,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "JqoevRw1NaSrj9d94wyGSJAgPzJwVBcBZdPpV",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-19",
+   "amountCents": -1658,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  },
+  {
+   "id": "k6g53jMJQbuxDq9qZ4vyuaQjNga6JbFLwWvrM",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-19",
+   "amountCents": -820,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "5BqEPGnLMxun6PwPZydqcDq71zDXamF5gZmza",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-18",
+   "amountCents": -540,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wGrVM9RgXAH1d5p5XzveTJKBz8JE16cPLr8AD",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-16",
+   "amountCents": -8100,
+   "merchant": "Con Edison",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "63KWjNnobmf6wQeQq4aKiRb6PmRjaAF8Gg5jz",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -4204,
+   "merchant": "Key Food Stores Co-op, Inc.",
+   "category": "Food & drink"
+  },
+  {
+   "id": "DLQaAjnxzRcepKDKw14QSPvJM9P3mBu3nvMmG",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -758,
+   "merchant": "Breukelen Coffee House",
+   "category": "Food & drink"
+  },
+  {
+   "id": "RabgvXwRyVhNmABAlDoMSq5vDAqVyWIaJRE7w",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -310000,
+   "merchant": "Internal Revenue Service",
+   "category": "Government & taxes"
+  },
+  {
+   "id": "VjKAvGZly1ie4DLDmBqlSVX1egV36bt9RWrbA",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": 13800,
+   "merchant": "Stocksy United",
+   "category": "Income"
+  },
+  {
+   "id": "XeknvEbzV1HZ6MjMWwG1IX6yz9XdmNibydapJ",
+   "accountId": "f-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -849,
+   "merchant": "Bodega",
+   "category": "Shopping"
+  }
+ ]
+}

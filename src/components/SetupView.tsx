@@ -3,6 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { AppHeader, type Chrome } from "@/components/AppHeader";
 import { useEditor } from "@/components/edit/Editor";
+import { DuplicatePrompts, PlaidConnect, RefreshBank } from "@/components/edit/PlaidConnect";
+import { IncomingCard } from "@/components/paydayPanel";
+import { SplitOrderCard } from "@/components/splitOrder";
 import { PencilIcon, SmallButton } from "@/components/edit/fields";
 import { AccountsCard, IncomeCard } from "@/components/sections";
 import { PlansPanel, RecurringBillsPanel } from "@/components/setupPanels";
@@ -25,7 +28,7 @@ type Section = "profile" | "rules" | "accounts" | "income" | "bills" | "plans" |
 // left picks which section shows on the right.
 export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chrome }) {
   const { profile: p, update } = store;
-  const { edit, drawerNode } = useEditor(p, update);
+  const { edit, drawerNode } = useEditor(p, update, store.bank);
   const [section, setSection] = useState<Section | null>(null);
 
   const stale = p.accounts.filter((a) => daysBetween(a.balanceAsOf.slice(0, 10), p.today) >= 3).length;
@@ -120,6 +123,14 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
         {p.tax && <p className="mt-3 text-xs text-muted">Per $1,000 client payment: {styleExample(r.savingsStyle, p.tax.setAsidePct)}, when checking can spare it.</p>}
       </Card>
     );
+    if (p.tax && p.incomeStreams.some((x) => !x.taxWithheld)) {
+      content = (
+        <div className="space-y-4">
+          {content}
+          <SplitOrderCard p={p} update={update} />
+        </div>
+      );
+    }
   } else if (section === "accounts") {
     content = (
       <div className="space-y-4">
@@ -133,16 +144,31 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
             else if (g.id === "emergency-goal") edit({ kind: "goal" });
           } : undefined}
         />
+        {store.bank && <DuplicatePrompts p={p} update={update} />}
         <AccountsCard
           p={p}
           onEdit={(id) => edit({ kind: "account", id })}
           onConnect={() => edit(store.mode === "user" ? { kind: "addAccount" } : { kind: "connect" })}
           connectLabel={store.mode === "user" ? "Add an account" : "Connect a bank"}
+          actions={
+            store.bank && (
+              <span className="flex flex-wrap items-center justify-end gap-1">
+                {p.accounts.some((a) => a.connectionId) && <RefreshBank bank={store.bank} />}
+                <SmallButton onClick={() => edit({ kind: "addAccount" })}>Add by hand</SmallButton>
+                <PlaidConnect bank={store.bank} />
+              </span>
+            )
+          }
         />
       </div>
     );
   } else if (section === "income") {
-    content = <IncomeCard p={p} limit={false} onEdit={(id) => edit({ kind: "income", id })} />;
+    content = (
+      <div className="space-y-4">
+        <IncomeCard p={p} limit={false} onEdit={(id) => edit({ kind: "income", id })} />
+        <IncomingCard p={p} />
+      </div>
+    );
   } else if (section === "bills") {
     content = (
       <RecurringBillsPanel

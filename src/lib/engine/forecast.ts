@@ -22,7 +22,9 @@
 
 import { addDays, ceilHundred, daysBetween, fmtDate, fmtRange, toDate, toISO, usd } from "../format";
 import type { Confidence, Profile } from "../types";
+import { acceptedUpcoming, incoming, operatingAccount, paymentKey, pendingMoves, receivedKeys } from "./actuals";
 import { rulesOf } from "./rules";
+import { estimatedTaxPeriod } from "./taxPeriods";
 
 export const HORIZON_WEEKS = 12;
 const HORIZON_DAYS = HORIZON_WEEKS * 7;
@@ -49,6 +51,8 @@ export interface CashEvent {
   fromPlan?: boolean;
   /** Plan moves: the account the money goes to. */
   toAccountId?: string;
+  /** Income events (and moves that belong to one): the expected payment's key, `${streamId}@${expectedDate}`. */
+  paymentKey?: string;
 }
 
 export interface WeekResult {
@@ -180,13 +184,19 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
   const events: CashEvent[] = [];
   const inRange = (d: string) => d >= from && d <= to;
 
+  // Payments that already landed are in today's balance: forecasting them again would
+  // count the same money twice.
+  const received = receivedKeys(p);
   for (const s of p.incomeStreams) {
     s.payments.forEach((pay, i) => {
+      const key = paymentKey(s.id, pay.expectedDate);
+      if (received.has(key)) return;
       const conf = pay.confidence ?? s.confidence;
       const latest = pay.latestDate ?? pay.expectedDate;
       const earliest = pay.earliestDate ?? pay.expectedDate;
       const ev: CashEvent = {
         id: `${s.id}-${i}`,
+        paymentKey: key,
         sourceId: s.id,
         kind: "income",
         label: pay.label ?? s.name,
@@ -274,7 +284,13 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
     const expected = events
       .filter((e) => e.kind === "income" && e.included.base && e.date.base <= p.tax!.periodEnd && untaxedStreams.has(e.sourceId))
       .reduce((sum, e) => sum + e.amount.base, 0);
-    taxAmount = -ceilHundred(((p.tax.receivedThisPeriodCents + expected) * p.tax.setAsidePct) / 100);
+    // Expected payments that already landed this period left the events above, but they're
+    // still income for this period's tax.
+    const periodStart = estimatedTaxPeriod(p.tax.periodEnd).periodStart;
+    const landed = incoming(p)
+      .items.filter((i) => i.status === "received" && !i.taxWithheld && i.receipt!.date >= periodStart && i.receipt!.date <= p.tax!.periodEnd)
+      .reduce((sum, i) => sum + i.receipt!.amountCents, 0);
+    taxAmount = -ceilHundred(((p.tax.receivedThisPeriodCents + landed + expected) * p.tax.setAsidePct) / 100);
     events.push({
       id: "est-tax",
       sourceId: "tax",
@@ -292,8 +308,16 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
     const pct = p.tax.setAsidePct;
     const untaxed = new Set(p.incomeStreams.filter((s) => !s.taxWithheld).map((s) => s.id));
     const acct = p.accounts.find((a) => a.id === p.tax!.reserveAccountId);
+    const accepted = acceptedUpcoming(p);
     for (const inc of events.filter((e) => e.kind === "income" && untaxed.has(e.sourceId))) {
-      const share = (c: Case) => -Math.round((inc.amount[c] * pct) / 100 / 1000) * 1000;
+      // An accepted split sets the tax share itself (the user may have adjusted it).
+      const fixed = inc.paymentKey ? accepted.get(inc.paymentKey)?.legs.find((l) => l.kind === "tax") : undefined;
+      const acceptedHere = inc.paymentKey !== undefined && accepted.has(inc.paymentKey);
+      const computed = (c: Case) => -Math.round((inc.amount[c] * pct) / 100 / 1000) * 1000;
+      // Accepted: the expected case uses the accepted amount; low and high keep their usual
+      // shape, shifted by the user's adjustment (none if accepted as suggested).
+      const offset = acceptedHere ? -(fixed?.amountCents ?? 0) - computed("base") : 0;
+      const share = (c: Case) => Math.min(0, computed(c) + offset);
       events.push({
         id: `setaside-${inc.id}`,
         sourceId: "tax",
@@ -305,11 +329,55 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
         toReserve: true,
         toAccountId: p.tax.reserveAccountId,
         fromPlan: true,
+        paymentKey: inc.paymentKey,
       });
     }
   }
 
+  // Payments that already landed, with transfers still to make: assume they happen
+  // tomorrow (the dashboard assumes the Payday Plan is followed). Tax here; the other
+  // moves are Payday Plan events (plan.ts).
+  for (const m of pendingMoves(p).filter((x) => x.kind === "tax")) {
+    const ev = pendingMoveEvent(p, m, from);
+    if (ev) events.push(ev);
+  }
+
   return { events, taxAmount };
+}
+
+/**
+ * A move still to make for a payment that already landed, as a forecast event on `date`
+ * (tomorrow). The forecast tracks checking, so a move only shows up when checking is one
+ * side of it: out of checking (to savings, tax savings or retirement), or into checking
+ * (keep/spend money that landed in savings). Moves between two other accounts don't
+ * change checking and are left out.
+ */
+export function pendingMoveEvent(p: Profile, m: { key: string; kind: string; amountCents: number; fromAccountId: string; toAccountId: string }, date: string): CashEvent | null {
+  const op = operatingAccount(p)?.id;
+  const name = (id: string) => {
+    const a = p.accounts.find((x) => x.id === id);
+    return a ? `${a.institution} ${a.name}` : "savings";
+  };
+  const base = {
+    id: `pending-${m.kind}-${m.key}`,
+    sourceId: m.kind === "tax" ? "tax" : "payday",
+    kind: "transfer" as const,
+    date: { low: date, base: date, high: date },
+    included: { low: true, base: true, high: true },
+    fromPlan: true,
+    paymentKey: m.key,
+  };
+  if (m.fromAccountId === op) {
+    const to = p.accounts.find((a) => a.id === m.toAccountId);
+    const amount = -m.amountCents;
+    return { ...base, label: `Payday Plan move → ${name(m.toAccountId)}`, amount: { low: amount, base: amount, high: amount }, toReserve: to?.tier === "reserve", toAccountId: m.toAccountId };
+  }
+  if (m.toAccountId === op) {
+    // Into checking from savings: the savings side is the counterpart.
+    const amount = m.amountCents;
+    return { ...base, label: `Payday Plan move from ${name(m.fromAccountId)}`, amount: { low: amount, base: amount, high: amount }, toReserve: true, toAccountId: m.fromAccountId };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------

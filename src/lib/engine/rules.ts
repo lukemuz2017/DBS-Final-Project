@@ -3,7 +3,7 @@
 // Plan and Pay yourself use. Pure and deterministic. Planning settings, not
 // financial advice: nothing here picks investments.
 
-import type { MoneyRules, Profile, SavingsStyle } from "../types";
+import type { MoneyRules, Profile, SavingsStyle, StepId } from "../types";
 
 export const DEFAULT_RULES: MoneyRules = {
   savingsStyle: "balanced",
@@ -14,12 +14,40 @@ export const DEFAULT_RULES: MoneyRules = {
   dismissedGaps: [],
 };
 
-/** What each savings style does to a client payment, after tax. */
-export const STYLES: Record<SavingsStyle, { label: string; bufferPct: number; retirementPct: number; goalPace: number }> = {
-  safe: { label: "Play it safe", bufferPct: 35, retirementPct: 5, goalPace: 1 },
-  balanced: { label: "Balanced", bufferPct: 25, retirementPct: 10, goalPace: 1 },
-  push: { label: "Push hard", bufferPct: 15, retirementPct: 20, goalPace: 1.5 },
+/** The Payday Plan's steps, in the order a payment fills them (the user can drag them). */
+export const STEP_IDS: StepId[] = ["tax", "bills", "buffer", "retirement", "goals", "spend"];
+
+/** Tax first, then what checking needs: the order Runway recommends. */
+export const RECOMMENDED_TOP: StepId[] = ["tax", "bills"];
+
+/**
+ * What each savings style does to a client payment, after tax: a preset order and caps.
+ * Every preset keeps the recommended order; styles differ in how much each step takes.
+ * spendPct null = "Extra to spend" takes whatever is left (it sits last).
+ */
+export const STYLES: Record<SavingsStyle, { label: string; bufferPct: number; retirementPct: number; goalPace: number; spendPct: number | null; order: StepId[] }> = {
+  safe: { label: "Play it safe", bufferPct: 35, retirementPct: 5, goalPace: 1, spendPct: null, order: STEP_IDS },
+  balanced: { label: "Balanced", bufferPct: 25, retirementPct: 10, goalPace: 1, spendPct: null, order: STEP_IDS },
+  push: { label: "Push hard", bufferPct: 15, retirementPct: 20, goalPace: 1.5, spendPct: null, order: STEP_IDS },
 };
+
+/** "Extra to spend" placed above other steps needs a cap, or it would take everything below it. */
+export const SPEND_CAP_DEFAULT_PCT = 10;
+
+/** A valid order: every step exactly once (unknown ids dropped, missing ones appended in the default order). */
+export function normalizeOrder(order?: StepId[]): StepId[] {
+  const seen = (order ?? []).filter((s, i, a) => STEP_IDS.includes(s) && a.indexOf(s) === i);
+  return [...seen, ...STEP_IDS.filter((s) => !seen.includes(s))];
+}
+
+/** Has the user changed the order or caps from their style's preset? */
+export function isCustomSplit(p: Profile): boolean {
+  const s = STYLES[rulesOf(p).savingsStyle];
+  const sp = p.splitPolicy;
+  if (!sp) return false;
+  const order = normalizeOrder(sp.order);
+  return order.join() !== s.order.join() || (sp.bufferPct !== undefined && sp.bufferPct !== s.bufferPct) || (sp.retirementPct !== undefined && sp.retirementPct !== s.retirementPct) || (sp.spendPct !== undefined && sp.spendPct !== s.spendPct);
+}
 
 /** Push hard needs this much Cash Runway, and no dip below $0 in the low case. */
 export const PUSH_MIN_RUNWAY_WEEKS = 4;
@@ -38,6 +66,10 @@ export interface ResolvedRules {
   bufferPct: number;
   retirementPct: number;
   goalPace: number;
+  /** Extra to spend: % of the after-tax payment, or null for "whatever is left". */
+  spendPct: number | null;
+  /** The order a payment fills the steps in (the user's, or the style's). */
+  order: StepId[];
   cushionWeeks: number;
   /** Pay yourself plans on the expected case only for very steady income. */
   payBasis: "low" | "base";
@@ -59,15 +91,19 @@ export function resolveRules(p: Profile, cash?: { runwayWeeks: number; lowestLow
     if (pausedBy) applied = "balanced";
   }
   const s = STYLES[applied];
+  const sp = p.splitPolicy ?? {};
   return {
     style: r.savingsStyle,
     applied,
     pushPaused: Boolean(pausedBy),
     pausedBy,
-    bufferPct: s.bufferPct,
-    // An explicit share on the retirement setup wins over the style's default.
-    retirementPct: p.retirement?.windfallPct ?? s.retirementPct,
+    // The user's own caps (Money rules → Where each payment goes) win over the style's.
+    bufferPct: sp.bufferPct ?? s.bufferPct,
+    // Then an explicit share on the retirement setup, then the style's default.
+    retirementPct: sp.retirementPct ?? p.retirement?.windfallPct ?? s.retirementPct,
     goalPace: s.goalPace,
+    spendPct: sp.spendPct !== undefined ? sp.spendPct : s.spendPct,
+    order: normalizeOrder(sp.order ?? s.order),
     cushionWeeks: r.cushionWeeks,
     payBasis: r.predictability === "very_steady" ? "base" : "low",
     minWeeklySpendCents: r.minWeeklySpendCents,
@@ -79,11 +115,23 @@ export function payTaxesOf(p: Profile): NonNullable<Profile["payTaxes"]> {
   return p.payTaxes ?? (p.profileType === "freelance" ? "self" : "withheld");
 }
 
-/** Push hard, paused: Balanced shares, keeping the reason so the UI can say why. */
-export function pauseToBalanced(r: ResolvedRules, pausedBy: NonNullable<ResolvedRules["pausedBy"]>): ResolvedRules {
+/**
+ * Push hard, paused: Balanced shares, keeping the reason so the UI can say why. Caps the
+ * user set themselves, and their order, are kept: only the style's own defaults ease off.
+ */
+export function pauseToBalanced(r: ResolvedRules, pausedBy: NonNullable<ResolvedRules["pausedBy"]>, p?: Profile): ResolvedRules {
   const s = STYLES.balanced;
-  const explicitRetirement = r.retirementPct !== STYLES[r.applied].retirementPct;
-  return { ...r, applied: "balanced", pushPaused: true, pausedBy, bufferPct: s.bufferPct, retirementPct: explicitRetirement ? r.retirementPct : s.retirementPct, goalPace: s.goalPace };
+  const sp = p?.splitPolicy ?? {};
+  const explicitRetirement = sp.retirementPct !== undefined || r.retirementPct !== STYLES[r.applied].retirementPct;
+  return {
+    ...r,
+    applied: "balanced",
+    pushPaused: true,
+    pausedBy,
+    bufferPct: sp.bufferPct ?? s.bufferPct,
+    retirementPct: explicitRetirement ? r.retirementPct : s.retirementPct,
+    goalPace: s.goalPace,
+  };
 }
 
 /** Defaults for a new income source, from how predictable the user says their income is. */

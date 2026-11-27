@@ -27,6 +27,10 @@ export interface Account {
    */
   paysInFull?: boolean;
   connectedAt?: string; // set when added through the (demo) connect flow
+  /** Set when balances and transactions come from a bank connection, e.g. "Plaid Sandbox". */
+  syncedVia?: string;
+  /** Signed-in users: the bank connection this account syncs from (a bank_accounts row, not part of the saved plan). */
+  connectionId?: string;
 }
 
 /** One expected payment from an income stream. */
@@ -147,6 +151,63 @@ export interface Profile {
   payTaxes?: "withheld" | "self" | "mixed";
   /** The user's money rules (savings style, cushion, ...). Missing fields use DEFAULT_RULES. */
   rules?: Partial<MoneyRules>;
+  /** Payday Plan splits the user accepted, what actually landed, and the transfers they've made. */
+  paydays?: PaydayDecision[];
+  /**
+   * When Runway started expecting this person's income (signed-in: the setup date). Only
+   * deposits from then on can be "money you didn't project"; older bank history wasn't.
+   */
+  trackingSince?: string;
+  /** Deposits the user said aren't income ("Not income": refunds, reimbursements): transaction ids. */
+  ignoredDeposits?: string[];
+  /** Deposits the user said were a specific expected payment ("It was Halden"): transaction id → payment key. */
+  depositLinks?: Record<string, string>;
+  /** Where each payment goes (Money rules): the user's order and caps, over their style's preset. */
+  splitPolicy?: SplitPolicy;
+}
+
+/** A Payday Plan step, in the order a payment fills them. */
+export type StepId = "tax" | "bills" | "buffer" | "goals" | "retirement" | "spend";
+
+export interface SplitPolicy {
+  order?: StepId[];
+  /** Emergency fund: % of each payment after tax. */
+  bufferPct?: number;
+  /** Retirement: % of each payment after tax. */
+  retirementPct?: number;
+  /** Extra to spend: % of each payment after tax; null = whatever is left. */
+  spendPct?: number | null;
+}
+
+/** The parts of a Payday Plan split. */
+export type PaydayLegKind = "tax" | "keep" | "buffer" | "retirement" | "goals" | "spend";
+
+/** Where money actually landed for an expected payment. */
+export interface PaydayReceipt {
+  date: string;
+  amountCents: number;
+  accountId: string;
+  /** The bank transaction (Plaid) or the one "I got paid" added. */
+  transactionId?: string;
+  /** "you": marked by hand ("I got paid"); "bank": matched in bank data. */
+  source: "you" | "bank";
+}
+
+/**
+ * A Payday Plan split the user accepted (or adjusted, then accepted) for one expected
+ * payment, keyed by `${streamId}@${expectedDate}`. Saved with the plan.
+ */
+export interface PaydayDecision {
+  key: string;
+  /** The payment amount the split was accepted for. */
+  basisCents: number;
+  legs: { kind: PaydayLegKind; amountCents: number; toAccountId?: string }[];
+  adjusted: boolean;
+  acceptedAt: string;
+  /** Set by "I got paid" or by confirming a bank match; a bank match is otherwise derived. */
+  receipt?: PaydayReceipt;
+  /** Transfers the user ticked off: leg kind → date. (Transfers seen in bank data are derived.) */
+  done: Partial<Record<PaydayLegKind, string>>;
 }
 
 export type SavingsStyle = "safe" | "balanced" | "push";

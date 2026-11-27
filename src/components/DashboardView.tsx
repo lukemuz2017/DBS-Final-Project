@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { GoalsPanel, WeekDetail, WeekStrip } from "@/components/forecastPanels";
 import { RefundPlanCard, RetirementCard } from "@/components/planCards";
 import { FreelanceSection } from "@/components/freelanceSection";
+import { PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
+import { overdueSteps } from "@/lib/engine/actuals";
 import { flaggedRuns, runForWeek, SuggestionsButton, WeekTip } from "@/components/suggestions";
 import { ForecastChart } from "@/components/ForecastChart";
 import { AppHeader, type Chrome } from "@/components/AppHeader";
@@ -34,11 +36,19 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
   const f = useMemo(() => forecastWithPlan(p), [p]);
   // Same forecast with savings counted in; transfers between the two cancel out.
   const fCash = useMemo(() => forecastWithPlan(p, { scope: "cash" }), [p]);
-  const { edit, drawerNode } = useEditor(p, update);
+  const { edit, drawerNode } = useEditor(p, update, store.bank);
   const [view, setView] = useState<"forecast" | "goals">("forecast");
   const [week, setWeek] = useState<number | null>(null);
   const [display, setDisplay] = useState<"chart" | "table">("chart");
   const [scope, setScope] = useState<"checking" | "cash">("checking");
+  // The Payday Plan tab the reminder's Review opens.
+  const [paydayKey, setPaydayKey] = useState<string | null>(null);
+  const movesWaiting = p.profileType === "freelance" && overdueSteps(p).length > 0;
+  const review = (key: string) => {
+    setView("forecast");
+    setPaydayKey(key);
+    requestAnimationFrame(() => document.getElementById("payday-plan")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const fv = scope === "cash" ? fCash : f; // what the Cash Forecast panel shows
   // Suggestions: hover a flagged week for its advice; the header button lists them all.
   const runs = flaggedRuns(fv);
@@ -90,6 +100,9 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
       </div>
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
+        {store.mode === "demo" && <TryItBar p={p} update={update} onLanded={review} />}
+        <SurpriseAlert p={p} update={update} onSplit={review} />
+        {p.profileType === "freelance" && <PaydayReminder p={p} onReview={review} />}
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -106,6 +119,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                   className={`rounded-lg px-4 py-1.5 font-display text-lg font-bold transition-colors ${view === k ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
                 >
                   {label}
+                  {k === "forecast" && movesWaiting && <span aria-label="Payday Plan moves waiting" className="ml-1.5 inline-block size-2 -translate-y-1 rounded-full" style={{ background: "var(--tight)" }} />}
                 </button>
               ))}
             </div>
@@ -206,7 +220,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         {/* Dashboard = forecast and what to do about it. Accounts, income sources and the
             full bill list live on the Setup page. */}
         {view === "forecast" && p.profileType === "freelance" && (
-          <FreelanceSection p={p} f={f} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
+          <FreelanceSection p={p} f={f} update={update} selectedKey={paydayKey} onSelectKey={setPaydayKey} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
         )}
         {view === "forecast" && p.profileType === "student" && (
           <div className="grid items-start gap-5 md:grid-cols-2">

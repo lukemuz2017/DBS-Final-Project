@@ -44,8 +44,14 @@ export function ForecastChart({ weeks, title, selected, onSelect }: { weeks: Cha
   const [active, setActive] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const lo = Math.min(0, ...weeks.map((w) => w.low));
-  const hi = Math.max(...weeks.map((w) => w.high));
+  const dataLo = Math.min(0, ...weeks.map((w) => w.low));
+  const dataHi = Math.max(...weeks.map((w) => w.high));
+  // A flat line (nothing entered yet: every week $0) has no range to scale to. Center it
+  // in a small band around its value, so $0 sits in the middle instead of on the top edge.
+  const flat = dataHi - dataLo < 100;
+  const pad = flat ? Math.max(10_000, Math.abs(dataHi) * 0.1) : 0;
+  const lo = dataLo - pad;
+  const hi = dataHi + pad;
   const ticks = niceTicks(lo, hi);
   const yMin = ticks[0];
   const yMax = ticks[ticks.length - 1];
