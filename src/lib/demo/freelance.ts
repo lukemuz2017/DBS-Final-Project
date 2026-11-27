@@ -18,6 +18,7 @@ export const freelance: Profile = {
     "Weddings from May to October, brand and editorial shoots year-round. Wedding season just ended, so the winter runs on smaller jobs and invoices that pay when they pay.",
   profileType: "freelance",
   today: TODAY,
+  timezone: "America/New_York",
   runwayTargetWeeks: 17,
   rangeConfidence: 80,
 
@@ -38,7 +39,7 @@ export const freelance: Profile = {
       kind: "freelance_client",
       cadence: "irregular",
       confidence: "certain",
-      amountSpreadCents: 15_000,
+      amountSpreadCents: 0,
       taxWithheld: false,
       payments: [
         { label: "Mini-sessions, Prospect Park (Nov 22)", expectedDate: "2026-11-23", amountCents: 90_000 },
@@ -96,11 +97,10 @@ export const freelance: Profile = {
       cadence: "irregular",
       confidence: "likely",
       amountSpreadCents: 30_000,
-      payDelayNote: "Couples who got engaged over the holidays book in January. One signed contract so far; a second is a maybe.",
+      payDelayNote: "Couples who got engaged over the holidays book in January. One signed contract so far.",
       taxWithheld: false,
       payments: [
         { label: "2027 wedding retainer (Nguyen–Brooks)", expectedDate: "2027-01-12", earliestDate: "2027-01-08", latestDate: "2027-01-20", amountCents: 150_000 },
-        { label: "2027 wedding retainer (inquiry)", expectedDate: "2027-01-26", earliestDate: "2027-01-19", latestDate: "2027-02-16", amountCents: 150_000, confidence: "uncertain" },
       ],
       summary: "2027 wedding retainers, $1,200–1,800 each",
     },
@@ -185,7 +185,7 @@ export const freelance: Profile = {
   },
   birthYear: 1992,
   payTaxes: "self",
-  rules: { savingsStyle: "balanced", predictability: "lumpy", clientsPay: "1_2_weeks_late", cushionWeeks: 1, minWeeklySpendCents: 25_000 },
+  rules: { savingsStyle: "balanced", clientsPay: "1_2_weeks_late", cushionWeeks: 1, minWeeklySpendCents: 25_000 },
 
   history: [
     { label: "Went full-time freelance", date: "2023-03-01" },

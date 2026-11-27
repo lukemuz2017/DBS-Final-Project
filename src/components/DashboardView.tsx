@@ -161,7 +161,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                   {/* On phones the chart keeps a readable size and scrolls sideways inside its card. */}
                   <div className="-mx-1 mt-1 overflow-x-auto px-1">
                     <div className="min-w-[560px]">
-                      <ForecastChart weeks={chartWeeksFor(fv)} selected={week} onSelect={setWeek} title={`${first}'s lowest ${scope === "cash" ? "checking + savings" : "checking"} balance each week, ${fmtRange(f.weeks[0].start, f.weeks[11].end)}: expected case with a cautious-to-good range`} />
+                      <ForecastChart weeks={chartWeeksFor(fv)} selected={week} onSelect={setWeek} title={`${first}'s lowest ${scope === "cash" ? "checking + savings" : "checking"} balance each week, ${fmtRange(f.weeks[0].start, f.weeks[11].end)}: expected case with a low-to-high range`} />
                     </div>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">

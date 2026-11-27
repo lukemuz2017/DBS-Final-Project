@@ -117,7 +117,8 @@ export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => v
             account={a}
             isTax={a.id === p.tax?.reserveAccountId}
             onCancel={close}
-            onSave={(na) => save((q) => ({ ...q, accounts: upsert(q.accounts, na) }))}
+            // A balance typed in now is "as of today": card payments are judged against it.
+            onSave={(na) => save((q) => ({ ...q, accounts: upsert(q.accounts, na.balanceCents !== a.balanceCents ? { ...na, balanceAsOf: `${q.today}T12:00:00Z` } : na) }))}
             onDisconnect={a.connectionId && bank ? async () => {
               await bank.disconnect(a.connectionId!);
               close();

@@ -32,7 +32,7 @@ export function accountGaps(p: Profile): AccountGap[] {
 
   // Most urgent first: untaxed income with nowhere to park the tax.
   // Anyone who pays their own taxes (all or some of their income), not just freelancers.
-  const paysOwnTax = payTaxesOf(p) !== "withheld" || Boolean(p.tax) || p.incomeStreams.some((s) => !s.taxWithheld && s.confidence !== "uncertain");
+  const paysOwnTax = payTaxesOf(p) !== "withheld" || Boolean(p.tax) || p.incomeStreams.some((s) => !s.taxWithheld);
   if (paysOwnTax && !taxAccount) {
     gaps.push({
       id: "tax-savings",

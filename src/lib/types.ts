@@ -4,7 +4,8 @@
 // Dates are "YYYY-MM-DD" strings in the user's time zone.
 
 export type ProfileType = "freelance" | "student" | "steady";
-export type Confidence = "certain" | "likely" | "uncertain";
+/** Certain: the exact amount on the exact date. Likely: counted, hedged by its range. (A pitch is Likely too.) */
+export type Confidence = "certain" | "likely";
 export type Tier = "operating" | "reserve" | "long_term" | "excluded";
 
 export interface Account {
@@ -158,6 +159,8 @@ export interface Profile {
    * deposits from then on can be "money you didn't project"; older bank history wasn't.
    */
   trackingSince?: string;
+  /** IANA time zone (profiles.timezone), for dating bank timestamps. Demo: the persona's city. */
+  timezone?: string;
   /** Deposits the user said aren't income ("Not income": refunds, reimbursements): transaction ids. */
   ignoredDeposits?: string[];
   /** Deposits the user said were a specific expected payment ("It was Halden"): transaction id → payment key. */
@@ -215,7 +218,6 @@ export type SavingsStyle = "safe" | "balanced" | "push";
 /** The user's cash-flow policy, set at signup and in Account Details → Money rules. */
 export interface MoneyRules {
   savingsStyle: SavingsStyle;
-  predictability: "very_steady" | "mostly_steady" | "lumpy" | "feast_famine";
   clientsPay: "on_time" | "1_2_weeks_late" | "3_plus_weeks_late";
   /** Weeks of essentials to keep in checking. */
   cushionWeeks: 0.5 | 1 | 2;

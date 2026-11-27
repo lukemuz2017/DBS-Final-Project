@@ -9,13 +9,6 @@ import { Field, FormActions, MoneyInput, Segmented } from "./fields";
 
 // Money rules: the user's cash-flow policy. Shared by Account Details and signup.
 
-export const PREDICTABILITY: { value: MoneyRules["predictability"]; label: string }[] = [
-  { value: "very_steady", label: "Very steady" },
-  { value: "mostly_steady", label: "Mostly steady" },
-  { value: "lumpy", label: "Lumpy" },
-  { value: "feast_famine", label: "Feast or famine" },
-];
-
 export const CLIENTS_PAY: { value: MoneyRules["clientsPay"]; label: string }[] = [
   { value: "on_time", label: "On time" },
   { value: "1_2_weeks_late", label: "1–2 weeks late" },
@@ -56,7 +49,6 @@ export function StylePicker({ value, onChange, taxPct }: { value: SavingsStyle; 
 export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (rules: MoneyRules) => void; onCancel: () => void }) {
   const r = rulesOf(p);
   const [style, setStyle] = useState<SavingsStyle>(r.savingsStyle);
-  const [predictability, setPredictability] = useState(r.predictability);
   const [clientsPay, setClientsPay] = useState(r.clientsPay);
   const [cushion, setCushion] = useState(String(r.cushionWeeks) as "0.5" | "1" | "2");
   const [minSpend, setMinSpend] = useState(r.minWeeklySpendCents ? centsToInput(r.minWeeklySpendCents) : "");
@@ -66,7 +58,7 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (rules:
     e.preventDefault();
     const min = parseDollars(minSpend || "0");
     if (min === null || min < 0) return setError("Minimum weekly spending should be a dollar amount.");
-    onSave({ ...r, savingsStyle: style, predictability, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"], minWeeklySpendCents: min });
+    onSave({ ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"], minWeeklySpendCents: min });
   }
 
   return (
@@ -76,7 +68,6 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (rules:
         <StylePicker value={style} onChange={setStyle} taxPct={p.tax?.setAsidePct ?? 0} />
         <p className="text-xs text-muted">The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight.</p>
       </div>
-      <Field label="How predictable is your income?">{() => <Segmented label="How predictable is your income?" value={predictability} onChange={setPredictability} options={PREDICTABILITY} />}</Field>
       <Field label="Clients usually pay">{() => <Segmented label="Clients usually pay" value={clientsPay} onChange={setClientsPay} options={CLIENTS_PAY} />}</Field>
       <Field label="Keep in checking as a cushion">{() => <Segmented label="Cushion" value={cushion} onChange={setCushion} options={CUSHION} />}</Field>
       <Field label="Minimum weekly spending" hint="Groceries, transit and the basics. Pay yourself warns if it can't cover this.">

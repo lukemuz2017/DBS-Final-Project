@@ -6,11 +6,11 @@
 //   Savings ("reserve") is shown separately: a dip in checking that savings can
 //   cover is fixable by moving money; a dip savings can't cover is a real shortfall.
 // - Three cases, built from each item's own uncertainty:
-//     low  = income late (latest date), at the low end, uncertain income left out;
+//     low  = Likely income late (latest date) and at the low end;
 //            bills at the high end; day-to-day spending above average.
 //     base = everything on its expected date at its expected amount
-//            (income marked "uncertain" is left out).
-//     high = income early and at the high end, uncertain income included;
+//            (Certain income is always exact: its amount on its date).
+//     high = Likely income early and at the high end;
 //            bills and spending at the low end.
 // - Spending uncertainty grows with the square root of time, so the range widens
 //   the further out you look.
@@ -22,6 +22,7 @@
 
 import { addDays, ceilHundred, daysBetween, fmtDate, fmtRange, toDate, toISO, usd } from "../format";
 import type { Confidence, Profile } from "../types";
+import { cardsOwed } from "./cards";
 import { acceptedUpcoming, incoming, operatingAccount, paymentKey, pendingMoves, receivedKeys } from "./actuals";
 import { rulesOf } from "./rules";
 import { estimatedTaxPeriod } from "./taxPeriods";
@@ -122,6 +123,8 @@ export interface Forecast {
   reserveToday: number;
   /** Balance of the tax savings account: earmarked for taxes, so it's not runway. */
   taxEarmarkToday: number;
+  /** Owed today on cards paid in full (net of payments already out of checking): spent, so not runway. */
+  cardsOwedToday: number;
   reserveAccounts: { id: string; name: string; balance: number }[];
   events: CashEvent[];
   weeks: WeekResult[];
@@ -192,8 +195,15 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
       const key = paymentKey(s.id, pay.expectedDate);
       if (received.has(key)) return;
       const conf = pay.confidence ?? s.confidence;
-      const latest = pay.latestDate ?? pay.expectedDate;
-      const earliest = pay.earliestDate ?? pay.expectedDate;
+      // Certain means the exact amount on the exact date, in every case: only Likely
+      // income is hedged by its range.
+      const exact = conf === "certain";
+      // Certain but not in yet, and still expected (Received vs projected says "waiting"
+      // until its latest date): it's counted, exact, arriving tomorrow.
+      const due = exact && pay.expectedDate <= p.today && p.today <= (pay.latestDate ?? pay.expectedDate) ? addDays(p.today, 1) : pay.expectedDate;
+      const latest = exact ? due : pay.latestDate ?? pay.expectedDate;
+      const earliest = exact ? due : pay.earliestDate ?? pay.expectedDate;
+      const spread = exact ? 0 : s.amountSpreadCents;
       const ev: CashEvent = {
         id: `${s.id}-${i}`,
         paymentKey: key,
@@ -202,15 +212,15 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
         label: pay.label ?? s.name,
         sourceName: s.name,
         confidence: conf,
-        date: { low: latest, base: pay.expectedDate, high: earliest },
+        date: { low: latest, base: exact ? due : pay.expectedDate, high: earliest },
         amount: {
-          low: Math.max(0, pay.amountCents - s.amountSpreadCents),
+          low: Math.max(0, pay.amountCents - spread),
           base: pay.amountCents,
-          high: pay.amountCents + s.amountSpreadCents,
+          high: pay.amountCents + spread,
         },
         included: {
-          low: conf !== "uncertain" && inRange(latest),
-          base: conf !== "uncertain" && inRange(pay.expectedDate),
+          low: inRange(latest),
+          base: inRange(exact ? due : pay.expectedDate),
           high: inRange(earliest),
         },
       };
@@ -222,9 +232,11 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
   // transfer, not spending. So what you owe today (past purchases) becomes one payment on
   // the due date, for cards paid in full. Old-style "card payment" bills would count the
   // same money twice, so they're skipped whenever a credit card account is set up.
+  // A payment that already left checking is in checking's balance: it's taken off what's
+  // owed (cardsOwed), so it isn't paid a second time.
   const cards = p.accounts.filter((a) => a.type === "credit_card");
-  for (const c of cards) {
-    if (c.paysInFull === false || c.balanceCents >= 0) continue;
+  for (const { account: c, owedCents } of cardsOwed(p)) {
+    if (owedCents <= 0) continue;
     const due = nextDueDate(p.today, c.paymentDueDay);
     if (!inRange(due)) continue;
     events.push({
@@ -233,7 +245,7 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
       kind: "planned",
       label: `${c.institution} ${c.name} payment (balance owed)`,
       date: { low: due, base: due, high: due },
-      amount: { low: c.balanceCents, base: c.balanceCents, high: c.balanceCents },
+      amount: { low: -owedCents, base: -owedCents, high: -owedCents },
       included: { low: true, base: true, high: true },
       essential: true,
     });
@@ -627,9 +639,11 @@ export function forecast(p: Profile, opts: { scope?: Scope; extra?: CashEvent[] 
     if (sims.low.bal[i] < lowest.low) lowest = { ...lowest, low: sims.low.bal[i], lowDate: addDays(p.today, i) };
   }
 
-  // Runway counts checking and savings, but never tax savings: that money is owed.
+  // Runway counts checking and savings, but never tax savings or what's owed on cards
+  // paid in full: that money is already spent.
   const taxEarmarkToday = reserveToday - coverToday;
-  const liquid = operatingToday + coverToday;
+  const cardsOwedToday = cardsOwed(p).reduce((s, c) => s + c.owedCents, 0);
+  const liquid = Math.max(0, operatingToday + coverToday - cardsOwedToday);
   let tax: Forecast["tax"];
   if (p.tax && taxAmount !== undefined) {
     const setAside = p.accounts.find((a) => a.id === p.tax!.reserveAccountId)?.balanceCents ?? 0;
@@ -645,6 +659,7 @@ export function forecast(p: Profile, opts: { scope?: Scope; extra?: CashEvent[] 
     operatingToday,
     reserveToday,
     taxEarmarkToday,
+    cardsOwedToday,
     reserveAccounts,
     events,
     weeks,

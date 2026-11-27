@@ -10,6 +10,7 @@
 // No imports from forecast.ts at runtime: forecast.ts and plan.ts call into this module.
 
 import { addDays, daysBetween } from "../format";
+import { goalNeedCents } from "./goals";
 import { estimatedTaxPeriod } from "./taxPeriods";
 import type { Account, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, Transaction } from "../types";
 
@@ -219,6 +220,8 @@ export interface Checklist {
   steps: ChecklistStep[];
   /** What landed differs from what the split was accepted for: re-accept before moving money. */
   paused?: { receivedCents: number; basisCents: number };
+  /** What this split moves to goals: its goals leg, capped at what the goals still need. */
+  goalsCents?: number;
 }
 
 /** Where a leg's money belongs: its own account, or checking for "keep" and "spend". */
@@ -237,10 +240,12 @@ function allChecklists(p: Profile) {
   if (!m) {
     m = new Map();
     const used = new Set<string>();
+    // Goals never get more than they still need, oldest payment first.
+    const goalRoom = { left: goalNeedCents(p) };
     const items = new Map(incoming(p).items.map((i) => [i.key, i]));
     const date = (d: PaydayDecision) => items.get(d.key)?.receipt?.date ?? d.receipt?.date ?? "9999";
     for (const d of [...effectiveDecisions(p)].sort((a, b) => (date(a) < date(b) ? -1 : date(a) > date(b) ? 1 : a.key < b.key ? -1 : 1))) {
-      m.set(d.key, { d, c: buildChecklist(p, d, used) });
+      m.set(d.key, { d, c: buildChecklist(p, d, used, goalRoom) });
     }
     checklistCache.set(p, m);
   }
@@ -252,13 +257,14 @@ export function checklist(p: Profile, d: PaydayDecision): Checklist {
   return known && known.d === d ? known.c : buildChecklist(p, d, new Set());
 }
 
-function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>): Checklist {
+function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>, goalRoom = { left: goalNeedCents(p) }): Checklist {
   const item = incoming(p).items.find((i) => i.key === d.key);
   const receipt = item?.receipt ?? d.receipt;
   const landsIn = receipt?.accountId ?? operatingAccount(p)?.id ?? "";
   // Live bank connections only: the demo's "via Plaid Sandbox" accounts are a snapshot.
   const synced = new Set(p.accounts.filter((a) => a.connectionId).map((a) => a.id));
   const steps: ChecklistStep[] = [];
+  let goalsCents: number | undefined;
   for (const leg of d.legs) {
     const to = legDestination(p, leg);
     // Already where it belongs (keep/spend landing in checking), or nowhere to send it.
@@ -267,10 +273,21 @@ function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>): Check
     if (seen) used.add(seen.id);
     const ticked = d.done[leg.kind];
     const status: ChecklistStep["status"] = seen ? "seen" : ticked ? (synced.has(landsIn) || synced.has(to) ? "waiting" : "done") : "todo";
-    steps.push({ kind: leg.kind, amountCents: leg.amountCents, fromAccountId: landsIn, toAccountId: to, status, transactionId: seen?.id });
+    let amountCents = leg.amountCents;
+    if (leg.kind === "goals") {
+      // Still to arrive in the goal account: never more than the goals still need (what's
+      // already there counts in goalNeedCents through the account's balance).
+      if (status === "todo" || status === "waiting") {
+        amountCents = Math.max(0, Math.min(amountCents, goalRoom.left));
+        goalRoom.left -= amountCents;
+      }
+      goalsCents = amountCents;
+      if (amountCents <= 0) continue;
+    }
+    steps.push({ kind: leg.kind, amountCents, fromAccountId: landsIn, toAccountId: to, status, transactionId: seen?.id });
   }
   const paused = receipt && receipt.amountCents !== d.basisCents ? { receivedCents: receipt.amountCents, basisCents: d.basisCents } : undefined;
-  return { landsIn, receipt, steps, paused };
+  return { landsIn, receipt, steps, paused, goalsCents };
 }
 
 /** A transfer out of the receiving account for this amount (±$1), soon after the payment landed. */

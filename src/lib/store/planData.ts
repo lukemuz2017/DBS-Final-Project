@@ -2,7 +2,7 @@
 // Profile shape the forecast engine and screens use. Pure: no I/O, easy to test.
 
 import { DEFAULT_RULES } from "../engine/rules";
-import type { MoneyRules, Profile, ProfileType } from "../types";
+import type { IncomeStream, MoneyRules, Profile, ProfileType } from "../types";
 
 /** A row of public.profiles (see supabase/migrations). */
 export interface ProfileRow {
@@ -17,7 +17,6 @@ export interface ProfileRow {
   runway_target_weeks: number;
   range_confidence: 80 | 90;
   savings_style: MoneyRules["savingsStyle"];
-  predictability: MoneyRules["predictability"];
   clients_pay: MoneyRules["clientsPay"];
   cushion_weeks: number | string; // numeric comes back as a number or a string
   min_weekly_spend_cents: number;
@@ -66,7 +65,6 @@ export function toProfile(row: ProfileRow, data: PlanData, today: string): Profi
     birthYear: row.birth_year ?? undefined,
     rules: {
       savingsStyle: row.savings_style,
-      predictability: row.predictability,
       clientsPay: row.clients_pay,
       cushionWeeks: cushion === 0.5 || cushion === 2 ? cushion : 1,
       minWeeklySpendCents: Number(row.min_weekly_spend_cents),
@@ -77,6 +75,7 @@ export function toProfile(row: ProfileRow, data: PlanData, today: string): Profi
     transactions: [], // bank transactions arrive with bank sync, not in the saved plan
     // Deposits before setup were never projected, so they can't be "unexpected".
     trackingSince: row.onboarded_at ? todayIn(row.timezone, new Date(row.onboarded_at)) : undefined,
+    timezone: row.timezone,
   };
 }
 
@@ -93,7 +92,6 @@ export function profileColumns(p: Profile): Omit<ProfileRow, "user_id" | "timezo
     runway_target_weeks: p.runwayTargetWeeks,
     range_confidence: p.rangeConfidence,
     savings_style: r.savingsStyle,
-    predictability: r.predictability,
     clients_pay: r.clientsPay,
     cushion_weeks: r.cushionWeeks,
     min_weekly_spend_cents: r.minWeeklySpendCents,
@@ -131,5 +129,12 @@ export function validatePlanData(x: unknown): PlanData {
     }
   };
   walk(data, "plan");
+  // "Not counted yet" (uncertain) was retired Nov 27: plans saved with it read as Likely.
+  const likely = (c: unknown) => (c === "uncertain" ? "likely" : c) as IncomeStream["confidence"];
+  data.incomeStreams = data.incomeStreams.map((s) => ({
+    ...s,
+    confidence: likely(s.confidence),
+    payments: (s.payments ?? []).map((x) => (x.confidence ? { ...x, confidence: likely(x.confidence) } : x)),
+  }));
   return data;
 }

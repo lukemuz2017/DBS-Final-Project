@@ -19,6 +19,7 @@ export const student: Profile = {
     "Left a consulting job to start at Booth in September. Tuition is paid straight from loans each quarter; what's left over lands in checking and has to last until the next quarter.",
   profileType: "student",
   today: TODAY,
+  timezone: "America/Chicago",
   runwayTargetWeeks: 17,
   rangeConfidence: 80,
 
@@ -56,8 +57,8 @@ export const student: Profile = {
         { expectedDate: "2026-11-20", amountCents: 41_000 },
         { expectedDate: "2026-12-04", amountCents: 41_000 },
         { expectedDate: "2026-12-18", amountCents: 41_000, label: "Course assistant pay (last of Autumn)" },
-        { expectedDate: "2027-01-15", amountCents: 41_000, confidence: "uncertain", label: "Course assistant pay (Winter role not confirmed)" },
-        { expectedDate: "2027-01-29", amountCents: 41_000, confidence: "uncertain", label: "Course assistant pay (Winter role not confirmed)" },
+        { expectedDate: "2027-01-15", amountCents: 41_000, label: "Course assistant pay (Winter)" },
+        { expectedDate: "2027-01-29", amountCents: 41_000, label: "Course assistant pay (Winter)" },
       ],
       summary: "$410 every other Friday while the Autumn course runs",
     },

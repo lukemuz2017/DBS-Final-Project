@@ -94,7 +94,7 @@ describe("forecast engine", () => {
     expect(forecast(p, { scope: "cash" }).weeks[11].endBase).toBe(600_000); // total cash unchanged
   });
 
-  it("delays income in the cautious case and leaves uncertain income out of it", () => {
+  it("delays Likely income in the low case and brings it early in the high case", () => {
     const f = forecast(
       simpleProfile({
         incomeStreams: [
@@ -108,7 +108,7 @@ describe("forecast engine", () => {
             taxWithheld: true,
             payments: [
               { expectedDate: "2026-11-15", latestDate: "2026-11-25", amountCents: 50_000 },
-              { expectedDate: "2026-11-16", amountCents: 70_000, confidence: "uncertain" },
+              { expectedDate: "2026-11-16", earliestDate: "2026-11-15", latestDate: "2026-12-30", amountCents: 70_000 },
             ],
             summary: "",
           },
@@ -119,9 +119,9 @@ describe("forecast engine", () => {
     expect(week1.base).toBe(100_000); // lowest point is before the Nov 15 payment
     expect(week1.low).toBe(100_000); // cautious: payment slips to Nov 25
     expect(f.weeks[1].low).toBe(100_000); // week 2 (Nov 21–27): low point is before the Nov 25 arrival
-    expect(f.weeks[2].low).toBe(150_000); // week 3: paid; uncertain $700 never counted
-    expect(f.weeks[1].base).toBe(150_000); // base also skips uncertain income
-    expect(f.weeks[1].high).toBe(220_000); // good case counts it
+    expect(f.weeks[2].low).toBe(150_000); // week 3: paid; the $700 slips past the 12 weeks in the low case
+    expect(f.weeks[1].base).toBe(220_000); // expected case counts both on their dates
+    expect(f.weeks[1].high).toBe(220_000);
   });
 
   it("estimates quarterly tax from the set-aside rate and untaxed income", () => {

@@ -63,9 +63,17 @@ describe("money rules", () => {
     expect(resolveRules(p, roomy).retirementPct).toBe(12);
   });
 
-  it("very steady income plans Pay yourself on the expected case", () => {
-    expect(resolveRules(base({ rules: { predictability: "very_steady" } })).payBasis).toBe("base");
-    expect(safePay(base({ rules: { predictability: "very_steady" } })).basis).toBe("base");
+  it("plans Pay yourself on the expected case only when every income is Certain", () => {
+    const stream = (confidence: "certain" | "likely") => ({ id: confidence, name: confidence, kind: "salary" as const, cadence: "biweekly" as const, confidence, amountSpreadCents: 0, taxWithheld: true, payments: [{ expectedDate: "2026-11-20", amountCents: 200_000 }], summary: "" });
+    const steady = base({ incomeStreams: [stream("certain")] });
+    expect(resolveRules(steady).payBasis).toBe("base");
+    expect(safePay(steady).basis).toBe("base");
+    expect(resolveRules(base({ incomeStreams: [stream("certain"), stream("likely")] })).payBasis).toBe("low");
+    // One Likely payment in a Certain stream is enough to plan on the low case.
+    const mixed = stream("certain");
+    mixed.payments = [{ ...mixed.payments[0], confidence: "likely" } as (typeof mixed.payments)[number]];
+    expect(resolveRules(base({ incomeStreams: [mixed] })).payBasis).toBe("low");
+    expect(resolveRules(base({ incomeStreams: [] })).payBasis).toBe("low");
   });
 
   it("sets the checking cushion from the weeks chosen (at least $500)", () => {
@@ -107,10 +115,10 @@ describe("money rules", () => {
     expect(safePay(noMin).weeklyCents).toBeLessThan(25_000);
   });
 
-  it("turns predictability into defaults for new income", () => {
-    expect(incomeDefaults(base({ rules: { predictability: "very_steady", clientsPay: "on_time" }, payTaxes: "withheld" }))).toEqual({ confidence: "certain", spreadPct: 0, lateDays: 0, taxWithheld: true });
+  it("new income starts Likely, late by what Clients usually pay says", () => {
+    expect(incomeDefaults(base({ rules: { clientsPay: "on_time" }, payTaxes: "withheld" }))).toEqual({ confidence: "likely", lateDays: 0, taxWithheld: true });
     // A freelancer who hasn't answered pays their own tax by default.
-    expect(incomeDefaults(base({ rules: { predictability: "feast_famine", clientsPay: "3_plus_weeks_late" } }))).toEqual({ confidence: "uncertain", spreadPct: 30, lateDays: 21, taxWithheld: false });
+    expect(incomeDefaults(base({ rules: { clientsPay: "3_plus_weeks_late" } }))).toEqual({ confidence: "likely", lateDays: 21, taxWithheld: false });
   });
 });
 
@@ -125,9 +133,9 @@ describe("account gaps", () => {
     expect(accountGaps(p).map((g) => g.id)).toEqual(["tax-savings", "emergency-savings"]);
   });
 
-  it("has nothing to suggest to Jordan, and the full match to Sam", () => {
+  it("has nothing to suggest to Jordan; Sam gets tax savings (his editing job is untaxed) and the full match", () => {
     const by = (slug: string) => ALL_DEMO_PROFILES.find((p) => p.slug === slug)!;
     expect(accountGaps(by("freelance"))).toEqual([]);
-    expect(accountGaps(by("steady")).map((g) => g.id)).toEqual(["employer-match"]);
+    expect(accountGaps(by("steady")).map((g) => g.id)).toEqual(["tax-savings", "employer-match"]);
   });
 });

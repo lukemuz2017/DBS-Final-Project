@@ -8,7 +8,7 @@
 // Money only ever moves between the user's own accounts here, so totals are conserved.
 
 import { checklist, decisionFor, operatingAccount } from "./engine/actuals";
-import type { SplitLeg, WindfallSplit } from "./engine/plan";
+import { goalRoomLeft, type SplitLeg, type WindfallSplit } from "./engine/plan";
 import { payTaxesOf } from "./engine/rules";
 import type { Account, PaydayDecision, PaydayLegKind, Profile, Transaction } from "./types";
 
@@ -30,13 +30,38 @@ export function legsOf(legs: Pick<SplitLeg, "kind" | "amountCents" | "toAccountI
 }
 
 /**
+ * Never more toward goals than they still need (after what's saved and other committed
+ * splits): the extra stays in checking, as part of "Bills & everyday spending".
+ */
+function capGoals(p: Profile, key: string, legs: PaydayDecision["legs"]): PaydayDecision["legs"] {
+  const g = legs.find((l) => l.kind === "goals");
+  if (!g) return legs;
+  // A goals move this split already made is in the goal account's balance (so not in the
+  // room left), but it's still this split's: allow it back.
+  const prev = decisionFor(p, key);
+  const made = prev ? checklist(p, prev).steps.filter((s) => s.kind === "goals" && (s.status === "done" || s.status === "seen")).reduce((s, x) => s + x.amountCents, 0) : 0;
+  return capLeg(p, legs, "goals", Math.min(g.amountCents, goalRoomLeft(p, key) + made));
+}
+
+/** Lower one leg to `cents`; the difference stays in checking ("keep"). */
+function capLeg(p: Profile, legs: PaydayDecision["legs"], kind: PaydayLegKind, cents: number): PaydayDecision["legs"] {
+  const leg = legs.find((l) => l.kind === kind);
+  const extra = leg ? leg.amountCents - cents : 0;
+  if (extra <= 0) return legs;
+  const checking = operatingAccount(p)?.id;
+  const out = legs.map((l) => (l.kind === kind ? { ...l, amountCents: cents } : l.kind === "keep" ? { ...l, amountCents: l.amountCents + extra } : l));
+  if (!out.some((l) => l.kind === "keep")) out.push({ kind: "keep", amountCents: extra, ...(checking ? { toAccountId: checking } : {}) });
+  return out.filter((l) => l.amountCents > 0);
+}
+
+/**
  * Accept a split. `legs` defaults to the suggested ones; `basisCents` defaults to the
  * payment amount (or, when re-accepting after the money landed, what actually landed).
  */
 export function acceptSplit(p: Profile, w: WindfallSplit, opts: { legs?: Pick<SplitLeg, "kind" | "amountCents" | "toAccountId">[]; basisCents?: number; adjusted?: boolean } = {}): Profile {
   if (!w.key) return p;
   const prev = decisionFor(p, w.key);
-  const legs = legsOf(opts.legs ?? w.legs);
+  const legs = capGoals(p, w.key, legsOf(opts.legs ?? w.legs));
   return upsertDecision(p, {
     key: w.key,
     basisCents: opts.basisCents ?? prev?.receipt?.amountCents ?? w.receipt?.amountCents ?? w.amountCents,
@@ -83,7 +108,10 @@ export function tickStep(p: Profile, key: string, kind: PaydayLegKind, on: boole
   const done = { ...d.done };
   if (on) done[kind] = p.today;
   else delete done[kind];
-  let next = upsertDecision(p, { ...d, done });
+  // A goals step capped below its leg (the goals needed less): ticking makes the cap part
+  // of the split, so the step shows, and unticking moves back, exactly what moved.
+  const legs = on && kind === "goals" ? capLeg(p, d.legs, "goals", step.amountCents) : d.legs;
+  let next = upsertDecision(p, { ...d, legs, done });
   // Typed-in accounts: the user is the bank. Move the money (or move it back).
   const from = p.accounts.find((a) => a.id === step.fromAccountId);
   const to = p.accounts.find((a) => a.id === step.toAccountId);

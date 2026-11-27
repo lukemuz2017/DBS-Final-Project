@@ -395,7 +395,10 @@ export function TryItBar({ p, update, onLanded }: { p: Profile; update: Update; 
     .items.filter((i) => i.status === "waiting" && !i.regular)
     .sort((a, b) => (a.expectedDate < b.expectedDate ? -1 : 1))[0];
   const surprise = SURPRISE_BY_PERSONA[p.slug];
-  if (!next && !surprise) return null;
+  // No Payday Plan to open (steady earners): say where the money went, right here.
+  const hasPlan = p.profileType === "freelance";
+  const [landed, setLanded] = useState<string | null>(null);
+  if (!next && !surprise && !landed) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line px-4 py-2 text-sm">
       <span className="text-xs font-extrabold uppercase tracking-wider text-muted">Try it</span>
@@ -404,7 +407,8 @@ export function TryItBar({ p, update, onLanded }: { p: Profile; update: Update; 
           type="button"
           onClick={() => {
             update((q) => simulateDeposit(q, next.streamName, next.amountCents));
-            onLanded(next.key);
+            if (hasPlan) onLanded(next.key);
+            else setLanded(`${usd(next.amountCents)} from ${next.streamName} is in ${accountLabel(p)}`);
           }}
           className="rounded-lg bg-surface px-3 py-1 text-xs font-bold text-accent-strong ring-1 ring-line hover:bg-accent-soft"
         >
@@ -420,6 +424,12 @@ export function TryItBar({ p, update, onLanded }: { p: Profile; update: Update; 
           Money you didn&apos;t plan for
         </button>
       )}
+      {landed && <span className="text-xs font-bold text-accent-strong">✓ {landed}</span>}
     </div>
   );
+}
+
+function accountLabel(p: Profile) {
+  const a = operatingAccount(p);
+  return a ? `${a.institution} ${a.name}` : "checking";
 }

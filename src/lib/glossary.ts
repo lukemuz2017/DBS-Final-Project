@@ -8,7 +8,7 @@ export const GLOSSARY = {
   },
   runway: {
     title: "Cash Runway",
-    body: "How many weeks your cash would last if no more money came in. It divides cash today by your weekly burn: essential bills plus typical everyday spending. The target comes from your profile; the usual advice is 3–6 months. Money in your tax savings account isn't counted: it's set aside for taxes.",
+    body: "How many weeks your cash would last if no more money came in. It divides cash today by your weekly burn: essential bills plus typical everyday spending. The target comes from your profile; the usual advice is 3–6 months. Money in your tax savings account isn't counted: it's set aside for taxes. Neither is what you owe on cards you pay in full: it's already spent.",
   },
   burn: {
     title: "Weekly burn",
@@ -98,6 +98,10 @@ export const GLOSSARY = {
     title: "Set aside for taxes",
     body: "Your tax savings account is earmarked: it pays your estimated taxes and nothing else. It isn't counted in your Cash Runway or offered to cover other bills.",
   },
+  cardsOwed: {
+    title: "Owed on cards",
+    body: "What you owe on cards you pay in full. It's already spent, so it isn't counted in your Cash Runway, and the forecast pays it out of checking on the due date. A payment you've already made is taken off, even before the card shows it.",
+  },
   forecastHelp: {
     title: "Reading the Cash Forecast",
     body: "Each tile is one week: T+1W is next week, T+12W is twelve weeks out. The number is the lowest your balance gets that week, in the expected case. A dot means the week needs attention; hover it for what to do, or click it for the full breakdown. In the chart, the line is the expected case and the shaded band runs from a low case (income late, bills high) to a high case. “Checking” tracks the account bills come out of; “Checking + savings” shows your whole cash cushion. Investments and retirement accounts are never counted.",
@@ -126,9 +130,8 @@ export const GLOSSARY = {
   tight: { title: "Tight", body: "Checking stays positive, but with less than about a week of spending to spare in the low case." },
   short: { title: "Move money", body: "Checking could dip below $0 in the low case, but your savings can cover it. Move money over a few days before, and you're fine." },
   shortfall: { title: "Short", body: "Even moving all your savings wouldn't cover the low case. Time to shift a planned expense, chase an invoice, or find extra income." },
-  certain: { title: "Certain", body: "Counted in every case. Use it for paychecks and refunds that always arrive." },
+  certain: { title: "Certain", body: "Counted in every case, at its exact amount and date. Use it for paychecks and refunds that always arrive. If the amount or date can vary, mark it Likely." },
   likelyIncome: { title: "Likely", body: "Counted in the expected and high cases, and in the low case at its latest date and lowest amount." },
-  uncertain: { title: "Not counted yet", body: "Only shows up in the high case. A maybe never props up your forecast until you mark it confirmed." },
   noTax: { title: "No tax withheld", body: "Nobody takes tax out of this income, so part of it is owed later. Runway counts it toward your quarterly estimated tax." },
   estimatedTax: {
     title: "Quarterly estimated tax",
@@ -137,7 +140,7 @@ export const GLOSSARY = {
   spending: { title: "Spending money", body: "The account bills and day-to-day spending come out of. This is what the 12-week forecast tracks." },
   buffer: { title: "Buffer", body: "Savings you'd move into checking to cover a dip. It's counted in your cash and runway, but not in the checking forecast." },
   longTerm: { title: "Long-term", body: "Investments and retirement accounts. Not counted as cash: selling takes time, the value can drop, and early withdrawals can cost taxes and penalties." },
-  notCounted: { title: "Not counted", body: "Credit cards and loans. Card spending shows up in the forecast as your monthly card payment instead." },
+  notCounted: { title: "Not counted", body: "Credit cards and loans. Card purchases count as everyday spending when you make them, and what you owe on a card you pay in full comes out of checking on its due date. Loan payments are in Recurring bills." },
   suggestedMove: {
     title: "Suggested move",
     body: "A transfer between your own accounts that keeps checking above $0 in the low case. Runway never moves money itself; you make the transfer.",

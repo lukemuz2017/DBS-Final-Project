@@ -1,5 +1,5 @@
 // Money rules: the user's cash-flow policy (how hard to save, how big a cushion,
-// how predictable their income is) turned into the concrete numbers the Payday
+// how late clients pay) turned into the concrete numbers the Payday
 // Plan and Pay yourself use. Pure and deterministic. Planning settings, not
 // financial advice: nothing here picks investments.
 
@@ -7,7 +7,6 @@ import type { MoneyRules, Profile, SavingsStyle, StepId } from "../types";
 
 export const DEFAULT_RULES: MoneyRules = {
   savingsStyle: "balanced",
-  predictability: "lumpy",
   clientsPay: "on_time",
   cushionWeeks: 1,
   minWeeklySpendCents: 0,
@@ -105,7 +104,9 @@ export function resolveRules(p: Profile, cash?: { runwayWeeks: number; lowestLow
     spendPct: sp.spendPct !== undefined ? sp.spendPct : s.spendPct,
     order: normalizeOrder(sp.order ?? s.order),
     cushionWeeks: r.cushionWeeks,
-    payBasis: r.predictability === "very_steady" ? "base" : "low",
+    // Pay yourself plans on the expected case only when every income is Certain (a
+    // steady paycheck); anything Likely is planned on the low case.
+    payBasis: p.incomeStreams.length > 0 && p.incomeStreams.every((s) => s.confidence === "certain" && s.payments.every((x) => (x.confidence ?? s.confidence) === "certain")) ? "base" : "low",
     minWeeklySpendCents: r.minWeeklySpendCents,
   };
 }
@@ -134,15 +135,18 @@ export function pauseToBalanced(r: ResolvedRules, pausedBy: NonNullable<Resolved
   };
 }
 
-/** Defaults for a new income source, from how predictable the user says their income is. */
+/**
+ * Defaults for a new income source. Certainty and any amount variation are set per
+ * source when it's added (a signed contract is Certain; a gig's pay can vary); new
+ * income starts as Likely with no variation. Lateness is the main hedge, from "Clients
+ * usually pay".
+ */
 export function incomeDefaults(p: Profile) {
   const r = rulesOf(p);
-  const confidence = ({ very_steady: "certain", mostly_steady: "likely", lumpy: "likely", feast_famine: "uncertain" } as const)[r.predictability];
-  /** Typical amount variation, as a share of the payment. */
-  const spreadPct = { very_steady: 0, mostly_steady: 5, lumpy: 15, feast_famine: 30 }[r.predictability];
+  const confidence = "likely" as const;
   /** How many days late a payment can land in the low case. */
   const lateDays = { on_time: 0, "1_2_weeks_late": 10, "3_plus_weeks_late": 21 }[r.clientsPay];
   /** New income has tax withheld only if the user said taxes come out of their pay. */
   const taxWithheld = payTaxesOf(p) === "withheld";
-  return { confidence, spreadPct, lateDays, taxWithheld };
+  return { confidence, lateDays, taxWithheld };
 }

@@ -2,7 +2,7 @@
 // pace, and if not, when would you? Pure and deterministic, like the forecast.
 
 import { toDate, toISO } from "../format";
-import type { Goal } from "../types";
+import type { Goal, Profile } from "../types";
 
 export type GoalStatus = "reached" | "on_track" | "late" | "not_started";
 
@@ -55,4 +55,28 @@ export function goalPace(g: Goal, today: string): GoalPace {
     neededMonthlyCents: needed,
     projectedAtTargetCents: projectedAtTarget,
   };
+}
+
+/** Goals that save into an account of their own get that account's balance as "saved". */
+export function linkedSaved(p: Profile, g: Goal): number {
+  if (!g.accountId || p.goals.filter((x) => x.accountId === g.accountId).length > 1) return g.savedCents;
+  return p.accounts.find((a) => a.id === g.accountId)?.balanceCents ?? g.savedCents;
+}
+
+/**
+ * What the goals the Payday Plan funds (their own savings account; the emergency fund is
+ * the buffer step's job) still need, from the money actually in those accounts: per
+ * account, its goals' targets minus its balance. Goals sharing an account count together,
+ * so a move into it counts once it's made, whichever goal it was for.
+ */
+export function goalNeedCents(p: Profile): number {
+  const targets = new Map<string, number>();
+  for (const g of p.goals) if (g.kind !== "emergency_fund" && g.accountId) targets.set(g.accountId, (targets.get(g.accountId) ?? 0) + g.targetCents);
+  let need = 0;
+  for (const [id, target] of targets) {
+    const acct = p.accounts.find((a) => a.id === id);
+    const saved = acct ? acct.balanceCents : p.goals.filter((g) => g.accountId === id).reduce((s, g) => s + g.savedCents, 0);
+    need += Math.max(0, target - saved);
+  }
+  return need;
 }

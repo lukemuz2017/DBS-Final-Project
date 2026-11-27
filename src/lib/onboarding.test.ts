@@ -11,7 +11,6 @@ const freelance: OnboardingDraft = {
   birthYear: 1995,
   profileType: "freelance",
   payTaxes: "self",
-  predictability: "lumpy",
   clientsPay: "1_2_weeks_late",
   accounts: [
     { id: "a1", kind: "checking", institution: "Chase", name: "", amountCents: 600_000 },
@@ -43,9 +42,9 @@ describe("first-time setup", () => {
     expect(p.accounts[0].name).toBe("Checking");
     // Tax savings is the account marked "taxes"; the period and due date come from today.
     expect(p.tax).toMatchObject({ setAsidePct: 30, reserveAccountId: "a2", periodLabel: "Sep 1 – Dec 31, 2026", dueDate: "2027-01-15" });
-    // One client, two payments; "lumpy" = likely, 15% spread; 1–2 weeks late = latest 10 days after.
+    // One client, two payments: Likely, no amount variation; 1–2 weeks late = latest 10 days after.
     expect(p.incomeStreams).toHaveLength(1);
-    expect(p.incomeStreams[0]).toMatchObject({ name: "Lakeview Studio", confidence: "likely", amountSpreadCents: 22_500, taxWithheld: false });
+    expect(p.incomeStreams[0]).toMatchObject({ name: "Lakeview Studio", confidence: "likely", amountSpreadCents: 0, taxWithheld: false });
     expect(p.incomeStreams[0].payments[0]).toEqual({ expectedDate: "2026-11-25", amountCents: 200_000, latestDate: "2026-12-05" });
     expect(p.recurringBills.map((b) => [b.amountCents, b.essential])).toEqual([[-160_000, true], [-1_500, false]]);
     expect(p.rules).toMatchObject({ savingsStyle: "balanced", minWeeklySpendCents: 10_000 });
@@ -60,7 +59,7 @@ describe("first-time setup", () => {
 
   it("builds a steady earner's paychecks and skips tax tracking", () => {
     const p = buildProfile(
-      { ...freelance, profileType: "steady", payTaxes: "withheld", predictability: "very_steady", payments: [], paycheck: { amountCents: 210_000, cadence: "biweekly", next: "2026-11-20" } },
+      { ...freelance, profileType: "steady", payTaxes: "withheld", payments: [], paycheck: { amountCents: 210_000, cadence: "biweekly", next: "2026-11-20" } },
       "2026-11-17",
     );
     expect(p.tax).toBeUndefined();
@@ -137,7 +136,12 @@ describe("first-time setup", () => {
     expect(loanParts({ ...loan, balanceCents: 0 }, today).account).toBeUndefined();
   });
 
-  it("widens the range for feast-or-famine income", () => {
-    expect(buildProfile({ ...freelance, predictability: "feast_famine" }, "2026-11-17").rangeConfidence).toBe(90);
+  it("enters client payments as Likely with no amount variation: lateness is the hedge", () => {
+    const p = buildProfile(freelance, "2026-11-17");
+    expect(p.rangeConfidence).toBe(80);
+    for (const s of p.incomeStreams) {
+      expect(s.confidence).toBe("likely");
+      expect(s.amountSpreadCents).toBe(0);
+    }
   });
 });

@@ -3,7 +3,7 @@
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CLIENTS_PAY, CUSHION, PREDICTABILITY, StylePicker } from "@/components/edit/RulesForm";
+import { CLIENTS_PAY, CUSHION, StylePicker } from "@/components/edit/RulesForm";
 import { Field, inputCls, MoneyInput, Segmented } from "@/components/edit/fields";
 import { InstitutionInput } from "@/components/edit/InstitutionInput";
 import { PAY_TAXES } from "@/components/edit/forms";
@@ -67,7 +67,6 @@ export function Onboarding() {
   const [birthYear, setBirthYear] = useState("");
   // Step 2
   const [profileType, setProfileType] = useState<"freelance" | "steady">("freelance");
-  const [predictability, setPredictability] = useState<MoneyRules["predictability"]>("lumpy");
   const [clientsPay, setClientsPay] = useState<MoneyRules["clientsPay"]>("on_time");
   // "Are taxes taken out of your pay?" Defaults by how they're paid until answered.
   const [taxAnswer, setPayTaxes] = useState<"withheld" | "self" | "mixed" | null>(null);
@@ -101,7 +100,7 @@ export function Onboarding() {
   const draft: OnboardingDraft = {
     name, occupation, city, state: usState,
     birthYear: Number(birthYear) || undefined,
-    profileType, payTaxes, predictability, clientsPay,
+    profileType, payTaxes, clientsPay,
     accounts: accounts.map(({ amount, paydown, ...a }) => ({ ...a, amountCents: cents(amount), paydownCents: paydown ? cents(paydown) : undefined })),
     payments: payments.map(({ amount, ...x }) => ({ ...x, amountCents: cents(amount) })),
     paycheck: { amountCents: cents(paycheck.amount), cadence: paycheck.cadence, next: paycheck.next },
@@ -185,9 +184,6 @@ export function Onboarding() {
         {step === 1 && (
           <>
             <Field label="Mostly">{() => <Segmented label="How you get paid" value={profileType} onChange={setProfileType} options={[{ value: "freelance", label: "Freelance or gig work" }, { value: "steady", label: "A steady paycheck" }]} />}</Field>
-            <Field label="How predictable is your income?" hint="Sets how wide the forecast range is and how cautious Pay yourself is.">
-              {() => <Segmented label="How predictable is your income?" value={predictability} onChange={setPredictability} options={PREDICTABILITY} />}
-            </Field>
             <Field label="Are taxes taken out of your pay?" hint={untaxed ? "Runway will set aside tax from untaxed income and remind you of quarterly due dates." : "Your employer withholds tax, so there's nothing to set aside."}>
               {() => <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />}
             </Field>

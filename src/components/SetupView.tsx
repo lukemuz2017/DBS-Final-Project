@@ -14,7 +14,7 @@ import type { CashEvent } from "@/lib/engine/forecast";
 import { Card } from "@/components/ui";
 import type { ProfileStore } from "@/lib/store/types";
 import { daysBetween, usd } from "@/lib/format";
-import { CLIENTS_PAY, CUSHION, PREDICTABILITY, styleExample } from "@/components/edit/RulesForm";
+import { CLIENTS_PAY, CUSHION, styleExample } from "@/components/edit/RulesForm";
 import { dismissGap, GapsList } from "@/components/gaps";
 import { DeleteData } from "@/components/DeleteData";
 import { InfoTip } from "@/components/InfoTip";
@@ -105,7 +105,6 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
     const r = rulesOf(p);
     const rows: [string, string][] = [
       ["Savings style", STYLES[r.savingsStyle].label],
-      ["Income", PREDICTABILITY.find((x) => x.value === r.predictability)!.label],
       ["Clients usually pay", CLIENTS_PAY.find((x) => x.value === r.clientsPay)!.label],
       ["Cushion in checking", CUSHION.find((x) => x.value === String(r.cushionWeeks))!.label],
       ["Minimum weekly spending", r.minWeeklySpendCents ? usd(r.minWeeklySpendCents) : "Not set"],

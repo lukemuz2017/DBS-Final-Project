@@ -32,7 +32,8 @@ function sumThrough(events: CashEvent[], end: string, today: string, amount: (e:
   return events.filter((e) => e.included.base && e.date.base > today && e.date.base <= end).reduce((s, e) => s + amount(e), 0);
 }
 
-const coverToday = (f: Forecast) => f.runway.liquid - f.operatingToday;
+/** Savings "Checking + savings" counts today: every savings account but tax savings. */
+const coverToday = (f: Forecast) => f.reserveToday - f.taxEarmarkToday;
 /** A transfer into savings that "Checking + savings" counts (anything but tax savings). */
 const intoCountedSavings = (p: Profile) => (e: CashEvent) => Boolean(e.toReserve && e.toAccountId !== p.tax?.reserveAccountId);
 
@@ -97,10 +98,13 @@ describe.each(PROFILES)("money invariants: $name", ({ p }) => {
     }
   });
 
-  it("never counts tax savings as runway", () => {
+  it("never counts tax savings or money owed on cards paid in full as runway", () => {
     const taxId = p.tax?.reserveAccountId;
     const notTax = p.accounts.filter((a) => a.tier === "reserve" && a.id !== taxId).reduce((s, a) => s + a.balanceCents, 0);
-    expect(checking.runway.liquid).toBe(checking.operatingToday + notTax);
+    // These personas have no card payments since their balances were read: owed = balance.
+    const owed = p.accounts.filter((a) => a.type === "credit_card" && a.paysInFull !== false && a.balanceCents < 0).reduce((s, a) => s - a.balanceCents, 0);
+    expect(checking.cardsOwedToday).toBe(owed);
+    expect(checking.runway.liquid).toBe(Math.max(0, checking.operatingToday + notTax - owed));
     if (taxId) {
       const richer = { ...p, accounts: p.accounts.map((a) => (a.id === taxId ? { ...a, balanceCents: a.balanceCents + 1_000_000 } : a)) };
       expect(forecast(richer).runway.liquid).toBe(checking.runway.liquid);

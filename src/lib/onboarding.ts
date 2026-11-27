@@ -97,7 +97,6 @@ export interface OnboardingDraft {
   profileType: "freelance" | "steady";
   /** Are taxes taken out of your pay? */
   payTaxes: "withheld" | "self" | "mixed";
-  predictability: MoneyRules["predictability"];
   clientsPay: MoneyRules["clientsPay"];
   accounts: DraftAccount[];
   /** Freelance: the next payments you expect. */
@@ -125,7 +124,6 @@ const KIND_TO_ACCOUNT: Record<AccountKind, Pick<Account, "type" | "tier">> = {
 export function buildProfile(d: OnboardingDraft, today: string): Profile {
   const rules: MoneyRules = {
     savingsStyle: d.savingsStyle,
-    predictability: d.predictability,
     clientsPay: d.profileType === "freelance" ? d.clientsPay : "on_time",
     cushionWeeks: d.cushionWeeks,
     minWeeklySpendCents: d.minWeeklySpendCents,
@@ -150,9 +148,9 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
   }
   const taxAccount = d.accounts.find((a) => a.kind === "savings" && a.use === "taxes");
 
-  // Defaults for income come from the money rules (how predictable, how late).
+  // Defaults for income come from the money rules (how late clients pay).
   const shell = { rules } as Profile;
-  const { confidence, spreadPct, lateDays } = incomeDefaults(shell);
+  const { confidence, lateDays } = incomeDefaults(shell);
 
   let incomeStreams: IncomeStream[] = [];
   if (d.profileType === "freelance") {
@@ -162,14 +160,13 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
       byClient.set(k, [...(byClient.get(k) ?? []), pay]);
     }
     incomeStreams = [...byClient.entries()].map(([client, pays]) => {
-      const avg = Math.round(pays.reduce((s, x) => s + x.amountCents, 0) / pays.length);
       return {
         id: `inc-${pays[0].id}`,
         name: client,
         kind: "freelance_client",
         cadence: "irregular",
         confidence,
-        amountSpreadCents: Math.round((avg * spreadPct) / 100),
+        amountSpreadCents: 0,
         // All taxed if the user said so; otherwise as marked per payment (default: not withheld).
         taxWithheld: d.payTaxes === "withheld" || pays.every((x) => x.taxWithheld),
         payments: pays
@@ -240,7 +237,7 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
     profileType: d.profileType,
     today,
     runwayTargetWeeks: d.runwayTargetWeeks,
-    rangeConfidence: d.predictability === "feast_famine" ? 90 : 80,
+    rangeConfidence: 80,
     birthYear: d.birthYear,
     rules,
     accounts,

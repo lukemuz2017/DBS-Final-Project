@@ -15,7 +15,6 @@ const row: ProfileRow = {
   runway_target_weeks: 17,
   range_confidence: 80,
   savings_style: "push",
-  predictability: "feast_famine",
   clients_pay: "1_2_weeks_late",
   cushion_weeks: "2.0",
   min_weekly_spend_cents: 12_000,
@@ -38,7 +37,7 @@ describe("saved plans", () => {
 
   it("reads money rules from the profile row, including numeric strings", () => {
     const p = toProfile(row, validatePlanData({}), "2026-11-17");
-    expect(p.rules).toEqual({ savingsStyle: "push", predictability: "feast_famine", clientsPay: "1_2_weeks_late", cushionWeeks: 2, minWeeklySpendCents: 12_000, dismissedGaps: ["retirement-self"] });
+    expect(p.rules).toEqual({ savingsStyle: "push", clientsPay: "1_2_weeks_late", cushionWeeks: 2, minWeeklySpendCents: 12_000, dismissedGaps: ["retirement-self"] });
     expect(p.initials).toBe("AR");
     expect(p.accounts).toEqual([]);
   });

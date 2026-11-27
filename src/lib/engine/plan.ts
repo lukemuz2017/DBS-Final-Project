@@ -13,7 +13,7 @@ import { addDays, ceilHundred, daysBetween, fmtDate, usd } from "../format";
 import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, RecurringBill } from "../types";
 import { acceptedUpcoming, checklist, decisionFor, incoming, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
 import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
-import { goalPace } from "./goals";
+import { goalNeedCents, goalPace, linkedSaved } from "./goals";
 import { pauseToBalanced, resolveRules, SPEND_CAP_DEFAULT_PCT, type ResolvedRules } from "./rules";
 
 export const LIMITS_2026 = {
@@ -157,10 +157,25 @@ function accountName(p: Profile, id?: string) {
   return a ? `${a.institution} ${a.name}` : undefined;
 }
 
-/** Goals that save into an account of their own get that account's balance as "saved". */
-function linkedSaved(p: Profile, g: Goal): number {
-  if (!g.accountId || p.goals.filter((x) => x.accountId === g.accountId).length > 1) return g.savedCents;
-  return p.accounts.find((a) => a.id === g.accountId)?.balanceCents ?? g.savedCents;
+/** Goals the Payday Plan's goals step funds: their own savings account, not reached yet (the emergency fund is the buffer step's job). */
+function planGoals(p: Profile): Goal[] {
+  return p.goals.filter((g) => g.kind !== "emergency_fund" && g.accountId && g.targetCents > linkedSaved(p, g));
+}
+
+/** Goal moves from payments that landed, not in the goal accounts' balances yet. */
+function pendingGoalMoves(p: Profile, exceptKey?: string): number {
+  return pendingMoves(p).filter((m) => m.kind === "goals" && m.key !== exceptKey).reduce((s, m) => s + m.amountCents, 0);
+}
+
+/**
+ * What the goals still need, after what's saved and every other committed split
+ * (accepted for upcoming payments, or landed with the move still to make). A split never
+ * puts more than this toward goals: the rest stays in checking.
+ */
+export function goalRoomLeft(p: Profile, exceptKey?: string): number {
+  const need = goalNeedCents(p);
+  const upcoming = [...acceptedUpcoming(p).values()].filter((d) => d.key !== exceptKey).reduce((s, d) => s + (d.legs.find((l) => l.kind === "goals")?.amountCents ?? 0), 0);
+  return Math.max(0, need - pendingGoalMoves(p, exceptKey) - upcoming);
 }
 
 function buildPaydayPlan(p: Profile): PaydayPlan {
@@ -192,9 +207,10 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
 
   // Goals with their own savings account (the emergency fund is the buffer step's job):
   // each month, up to the pace that reaches the goal by its date.
-  const goals = p.goals.filter((g) => g.kind !== "emergency_fund" && g.accountId && g.targetCents > linkedSaved(p, g));
+  const goals = planGoals(p);
   const goalMonthly = goals.reduce((s, g) => s + goalPace({ ...g, savedCents: linkedSaved(p, g) }, p.today).neededMonthlyCents, 0);
-  let goalRoom = goals.reduce((s, g) => s + g.targetCents - linkedSaved(p, g), 0);
+  // Goal moves still owed from payments that landed count against what's left.
+  let goalRoom = Math.max(0, goalNeedCents(p) - pendingGoalMoves(p));
   const goalAccounts = [...new Set(goals.map((g) => g.accountId!))];
   const goalsAccountId = goalAccounts.length === 1 ? goalAccounts[0] : undefined;
   const goalsByMonth = new Map<string, number>();
@@ -291,15 +307,21 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
   // Accepted splits are commitments, whatever their date: reserve them first (what each
   // goal, the buffer and retirement still need, and their moves out of checking), so the
   // payments still to be split fill around them in date order instead of on top of them.
+  // Goals never get more than they still need: the rest of that leg stays in checking.
+  // (A landed payment's goal move is already counted in goalRoom, as a pending move.)
+  const goalsCapped = new Map<string, number>();
   for (const e of incomes) {
     const d = decided(e);
     if (!d) continue;
     const buffer = legOf(d, "buffer")?.amountCents ?? 0;
     const retirement = legOf(d, "retirement")?.amountCents ?? 0;
-    const toGoals = legOf(d, "goals")?.amountCents ?? 0;
+    const asked = legOf(d, "goals")?.amountCents ?? 0;
+    // Landed: what its checklist moves (capped there, oldest payment first).
+    const toGoals = landedIds.has(e.id) ? checklist(p, d).goalsCents ?? asked : Math.min(asked, goalRoom);
+    goalsCapped.set(e.id, toGoals);
     bufferGap -= buffer;
     retirementRoom -= retirement;
-    goalRoom -= toGoals;
+    if (!landedIds.has(e.id)) goalRoom -= toGoals;
     const month = e.date.base.slice(0, 7);
     goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + toGoals);
     if (!movesPlannedElsewhere(e)) moves.push(...movesFor(e, destinations(d), buffer, retirement, toGoals));
@@ -337,7 +359,7 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
       got.tax = legOf(d, "tax")?.amountCents ?? 0;
       got.buffer = legOf(d, "buffer")?.amountCents ?? 0;
       got.retirement = legOf(d, "retirement")?.amountCents ?? 0;
-      got.goals = legOf(d, "goals")?.amountCents ?? 0;
+      got.goals = goalsCapped.get(e.id) ?? 0;
       got.spend = legOf(d, "spend")?.amountCents ?? 0;
       left = Math.max(0, amount - got.tax - got.buffer - got.retirement - got.goals - got.spend);
     } else {
@@ -818,7 +840,7 @@ export function refundPlan(p: Profile, f: Forecast = forecast(p)): RefundPlan | 
   const otherIncome = p.incomeStreams
     .filter((s) => s.kind !== "loan_refund")
     .flatMap((s) => s.payments.map((x) => ({ x, conf: x.confidence ?? s.confidence })))
-    .filter(({ x, conf }) => conf !== "uncertain" && x.expectedDate >= d && x.expectedDate < d2)
+    .filter(({ x }) => x.expectedDate >= d && x.expectedDate < d2)
     .reduce((s, { x }) => s + x.amountCents, 0);
 
   const refund = next.amountCents;

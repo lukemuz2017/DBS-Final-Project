@@ -195,7 +195,9 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Give this income a name, like a client or employer.");
-    const spreadC = parseDollars(spread || "0");
+    // Certain income is the exact amount on the exact date: no variation, no slipping.
+    const exact = confidence === "certain";
+    const spreadC = exact ? 0 : parseDollars(spread || "0");
     if (spreadC === null || spreadC < 0) return setError("Variation should be a dollar amount.");
     let payments: IncomeStream["payments"];
     let cad: IncomeStream["cadence"];
@@ -203,7 +205,7 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
       const a = parseDollars(amount);
       if (!a || a <= 0) return setError("Enter how much each payment is.");
       if (!next) return setError("Pick the next payment date.");
-      const lateN = Math.max(0, Math.round(Number(late) || 0));
+      const lateN = exact ? 0 : Math.max(0, Math.round(Number(late) || 0));
       payments = repeatPayments(cadence, next, a, lateN, today);
       cad = cadence;
     } else {
@@ -213,8 +215,9 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
       for (const r of parsed) {
         const a = parseDollars(r.amount);
         if (!a || a <= 0 || !r.date) return setError("Each payment needs a date and an amount.");
-        if (r.latest && r.latest < r.date) return setError("“Could slip to” has to be on or after the expected date.");
-        payments.push({ label: r.label.trim() || undefined, expectedDate: r.date, amountCents: a, latestDate: r.latest || undefined, confidence: r.confidence });
+        const latest = exact ? "" : r.latest;
+        if (latest && latest < r.date) return setError("“Could slip to” has to be on or after the expected date.");
+        payments.push({ label: r.label.trim() || undefined, expectedDate: r.date, amountCents: a, latestDate: latest || undefined, confidence: r.confidence });
       }
       payments.sort((x, y) => (x.expectedDate < y.expectedDate ? -1 : 1));
       cad = kind === "loan_refund" || kind === "stipend" ? "per_term" : "irregular";
@@ -250,8 +253,7 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
 
       <div className="space-y-2">
         <div className="text-sm font-bold">How sure is it?</div>
-        <Segmented label="Certainty" value={confidence} onChange={setConfidence} options={[{ value: "certain", label: "Certain" }, { value: "likely", label: "Likely" }, { value: "uncertain", label: "Not counted yet" }]} />
-        <p className="text-xs text-muted">“Not counted yet” shows up only in the high case, so a maybe never props up your forecast.</p>
+        <Segmented label="Certainty" value={confidence} onChange={setConfidence} options={[{ value: "certain", label: "Certain" }, { value: "likely", label: "Likely" }]} />
       </div>
 
       <div className="space-y-3">
@@ -271,9 +273,11 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
             </Field>
             <Field label="Amount each time">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
             <Field label="Next payment">{(id) => <input id={id} type="date" className={inputCls} value={next} onChange={(e) => setNext(e.target.value)} />}</Field>
-            <Field label="Can arrive late by" hint="Days. 0 for a reliable paycheck.">
-              {(id) => <input id={id} inputMode="numeric" className={inputCls} value={late} onChange={(e) => setLate(e.target.value)} />}
-            </Field>
+            {confidence !== "certain" && (
+              <Field label="Can arrive late by" hint="Days. 0 for a reliable paycheck.">
+                {(id) => <input id={id} inputMode="numeric" className={inputCls} value={late} onChange={(e) => setLate(e.target.value)} />}
+              </Field>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -283,9 +287,11 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Expected">{(id) => <input id={id} type="date" className={inputCls} value={r.date} onChange={(e) => setRow(r.key, { date: e.target.value })} />}</Field>
                   <Field label="Amount">{(id) => <MoneyInput id={id} value={r.amount} onChange={(v) => setRow(r.key, { amount: v })} />}</Field>
-                  <Field label="Could slip to" hint="Optional: the latest it might come">
-                    {(id) => <input id={id} type="date" className={inputCls} value={r.latest} onChange={(e) => setRow(r.key, { latest: e.target.value })} />}
-                  </Field>
+                  {confidence !== "certain" && (
+                    <Field label="Could slip to" hint="Optional: the latest it might come">
+                      {(id) => <input id={id} type="date" className={inputCls} value={r.latest} onChange={(e) => setRow(r.key, { latest: e.target.value })} />}
+                    </Field>
+                  )}
                   <Field label="Label" hint="Optional">{(id) => <input id={id} className={inputCls} value={r.label} placeholder="e.g. Holiday campaign" onChange={(e) => setRow(r.key, { label: e.target.value })} />}</Field>
                 </div>
                 {rows.length > 1 && (
@@ -301,10 +307,12 @@ export function IncomeForm({ stream, today, defaults, onSave, onDelete, onCancel
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Typical variation (±)" hint="How much one payment can differ. Widens the range.">
-          {(id) => <MoneyInput id={id} value={spread} onChange={setSpread} />}
-        </Field>
-        <div className="pt-6"><Check checked={taxWithheld} onChange={setTaxWithheld}>Tax is already withheld</Check></div>
+        {confidence !== "certain" && (
+          <Field label="Typical variation (±)" hint="How much one payment can differ. Widens the range.">
+            {(id) => <MoneyInput id={id} value={spread} onChange={setSpread} />}
+          </Field>
+        )}
+        <div className={confidence !== "certain" ? "pt-6" : ""}><Check checked={taxWithheld} onChange={setTaxWithheld}>Tax is already withheld</Check></div>
       </div>
       <Field label="Note" hint="Optional, e.g. “net-45, usually pays late”">
         {(id) => <input id={id} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} />}

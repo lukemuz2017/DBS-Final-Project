@@ -18,6 +18,7 @@ export const steady: Profile = {
     "Three years of delivery driving and freelance editing, then a full-time studio job in July. Paychecks are regular now, so the focus has shifted from surviving the month to building savings and paying off the card from the gig years.",
   profileType: "steady",
   today: TODAY,
+  timezone: "America/Los_Angeles",
   runwayTargetWeeks: 17,
   rangeConfidence: 80,
 
@@ -51,11 +52,11 @@ export const steady: Profile = {
       name: "Freelance editing",
       kind: "freelance_client",
       cadence: "irregular",
-      confidence: "uncertain",
+      confidence: "likely",
       amountSpreadCents: 20_000,
-      payDelayNote: "Occasional jobs from old gig clients. Not counted until confirmed.",
+      payDelayNote: "Occasional jobs from old gig clients. Pays on delivery, sometimes a couple of weeks late.",
       taxWithheld: false,
-      payments: [{ label: "Editing job: music video (pitched)", expectedDate: "2026-12-15", earliestDate: "2026-12-10", latestDate: "2026-12-30", amountCents: 60_000 }],
+      payments: [{ label: "Editing job: music video (booked)", expectedDate: "2026-12-15", earliestDate: "2026-12-10", latestDate: "2026-12-30", amountCents: 60_000 }],
       summary: "Occasional editing jobs, $400–800 each",
     },
   ],
@@ -108,7 +109,7 @@ export const steady: Profile = {
   },
   birthYear: 1998,
   payTaxes: "withheld",
-  rules: { savingsStyle: "balanced", predictability: "very_steady", clientsPay: "on_time", cushionWeeks: 1 },
+  rules: { savingsStyle: "balanced", clientsPay: "on_time", cushionWeeks: 1 },
 
   history: [
     { label: "Gig work: delivery driving + freelance editing", date: "2023-06-01" },

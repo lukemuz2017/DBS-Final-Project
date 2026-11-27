@@ -28,6 +28,7 @@ export function HeroStats({ f }: { f: Forecast }) {
         <div className="mt-1 text-xs text-muted">
           {usd(f.operatingToday)} checking · {usd(f.reserveToday - f.taxEarmarkToday)} savings
           {f.taxEarmarkToday > 0 && <> · <InfoTip term="taxEarmark">{usd(f.taxEarmarkToday)} for taxes</InfoTip></>}
+          {f.cardsOwedToday > 0 && <> · <InfoTip term="cardsOwed">{usd(f.cardsOwedToday)} owed on cards</InfoTip></>}
         </div>
       </div>
       <div className="p-4">
@@ -45,7 +46,7 @@ export function HeroStats({ f }: { f: Forecast }) {
 // ---------------------------------------------------------------------------
 // Income streams
 
-const CONF = { certain: { t: "Certain", tone: "accent", term: "certain" }, likely: { t: "Likely", tone: "muted", term: "likelyIncome" }, uncertain: { t: "Not counted yet", tone: "tight", term: "uncertain" } } as const;
+const CONF = { certain: { t: "Certain", tone: "accent", term: "certain" }, likely: { t: "Likely", tone: "muted", term: "likelyIncome" } } as const;
 
 export function IncomeCard({ p, onEdit, limit = true }: { p: Profile; onEdit?: (id?: string) => void; limit?: boolean }) {
   const [expanded, setExpanded] = useState(false);
