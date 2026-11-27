@@ -6,7 +6,7 @@ import { paymentKey, receivedKeys } from "@/lib/engine/actuals";
 import { cardsOwed } from "@/lib/engine/cards";
 import type { IncomeStream, Profile } from "@/lib/types";
 import { useState, type ReactNode } from "react";
-import { PencilIcon, PlusIcon, SmallButton } from "./edit/fields";
+import { HintTip, PencilIcon, PlusIcon, SmallButton, TitleTip } from "./edit/fields";
 import { InfoTip } from "./InfoTip";
 import { Card, Chip, Meter } from "./ui";
 
@@ -25,7 +25,7 @@ export function HeroStats({ f, p }: { f: Forecast; p: Profile }) {
   return (
     <div className="card grid grid-cols-2 divide-x divide-line bg-surface/90">
       <div className="p-4">
-        <div className="text-xs font-bold text-accent-strong"><InfoTip term="cashToday">Cash today</InfoTip></div>
+        <div className="text-xs font-bold text-accent-strong"><TitleTip term="cashToday">Cash today</TitleTip></div>
         {/* Net of what's owed on cards paid in full: that money is already spent. */}
         <div className="tabular mt-1 text-2xl font-extrabold">{usd(f.cashToday)}</div>
         <div className="mt-1 text-xs text-muted">
@@ -33,7 +33,7 @@ export function HeroStats({ f, p }: { f: Forecast; p: Profile }) {
         </div>
       </div>
       <div className="p-4">
-        <div className="text-xs font-bold text-accent-strong"><InfoTip term="runway">Cash Runway</InfoTip></div>
+        <div className="text-xs font-bold text-accent-strong"><TitleTip term="runway">Cash Runway</TitleTip></div>
         <div className="mt-1 text-2xl font-extrabold">{runwayWeeks ?? "—"} <span className="text-base font-bold text-muted">of {f.runway.target} weeks</span></div>
         <div className="mt-2">
           <Meter value={measured ? f.runway.weeks : 0} max={f.runway.target} tone={onTarget ? "accent" : measured && f.runway.weeks >= f.runway.target * 0.6 ? "tight" : "warn"} label="Runway against target" />
@@ -41,6 +41,37 @@ export function HeroStats({ f, p }: { f: Forecast; p: Profile }) {
         <div className="mt-1 text-xs text-muted">{measured ? <InfoTip term="burn">At {usd(f.runway.weeklyBurn)}/week</InfoTip> : "Add bills to measure it"}</div>
       </div>
     </div>
+  );
+}
+
+/** How the estimated tax was figured: untaxed income this period × the set-aside %. */
+export function TaxBreakdown({ f }: { f: Forecast }) {
+  const b = f.tax?.basis;
+  if (!f.tax || !b) return null;
+  const line = (label: string, cents: number) => (
+    <span className="flex justify-between gap-4 py-1"><span>{label}</span><span className="tabular font-bold">{usd(cents)}</span></span>
+  );
+  return (
+    <InfoTip
+      tip={{
+        title: "How it's figured",
+        body: (
+          <span className="block">
+            <span className="block divide-y divide-line">
+              {line(`Untaxed income received since ${fmtDate(b.periodStart)}`, b.receivedCents)}
+              {line(`Still expected by ${fmtDate(b.periodEnd)}`, b.expectedCents)}
+            </span>
+            <span className="mt-1 flex justify-between gap-4 border-t-[3px] border-double border-muted/60 pt-1">
+              <span>× {b.pct}% set aside</span>
+              <span className="tabular font-bold">≈ {usd(f.tax.amount)}</span>
+            </span>
+            <span className="mt-2 block text-[11px]">The received amount can be edited in Edit profile.</span>
+          </span>
+        ),
+      }}
+    >
+      How it&apos;s figured
+    </InfoTip>
   );
 }
 
@@ -186,7 +217,7 @@ export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a b
           return (
             <section key={g.id}>
               <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1">
-                <h3 className="cat-head">{g.label}</h3>
+                <h3 className="cat-head">{g.label}{g.note && <HintTip title={g.label} hint={g.note} />}</h3>
                 <span className={`tabular text-xs font-bold ${total < 0 ? "text-ink" : "text-accent-strong/80"}`}>{usd(total)}</span>
               </div>
               <ul className="divide-y divide-line text-sm">
@@ -197,7 +228,7 @@ export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a b
                       <div className="min-w-0">
                         <div className="font-bold">{a.institution} {a.name} <span className="font-normal text-muted">••{a.mask}</span></div>
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                          {g.id === "cash" && <InfoTip term={TIER_TERM[a.tier]}>{TIER[a.tier]}</InfoTip>}
+                          {g.id === "cash" && (a.id === p.tax?.reserveAccountId ? <InfoTip term="taxEarmark">Tax savings · not counted</InfoTip> : <InfoTip term={TIER_TERM[a.tier]}>{TIER[a.tier]}</InfoTip>)}
                           {a.type === "credit_card" && <span>{a.paysInFull === false ? "Carrying a balance" : "Paid in full"}{a.paymentDueDay ? ` · due the ${ordinal(a.paymentDueDay)}` : ""}</span>}
                           {ageDays >= 3 ? <Chip tone="tight">Last synced {ageDays} days ago</Chip> : a.connectedAt ? <Chip tone="accent">Just connected</Chip> : null}
                           {a.syncedVia && <InfoTip term="plaidSandbox">via {a.syncedVia}</InfoTip>}
@@ -211,7 +242,6 @@ export function AccountsCard({ p, onEdit, onConnect, connectLabel = "Connect a b
                   );
                 })}
               </ul>
-              {g.note && <p className="mt-1 text-xs text-muted">{g.note}</p>}
             </section>
           );
         })}
@@ -236,11 +266,12 @@ export function TaxCard({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: ()
   if (!p.tax || !f.tax) return null;
   const gap = f.tax.amount - f.tax.setAside;
   return (
-    <Card title={<InfoTip term="estimatedTax">Quarterly estimated tax</InfoTip>} action={onEdit && <SmallButton onClick={onEdit}><PencilIcon /> Settings</SmallButton>}>
+    <Card title={<TitleTip term="estimatedTax">Quarterly estimated tax</TitleTip>} action={onEdit && <SmallButton onClick={onEdit}><PencilIcon /> Settings</SmallButton>}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-xs font-bold text-muted">Due {fmtDay(f.tax.dueDate)}</div>
           <div className="text-3xl font-extrabold">≈ {usd(f.tax.amount)}</div>
+          <div className="text-xs text-muted"><TaxBreakdown f={f} /></div>
         </div>
         <div className="text-right text-sm">
           <div className="text-muted">Set aside so far</div>
@@ -251,7 +282,6 @@ export function TaxCard({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: ()
       <p className="mt-2 text-sm">
         {gap > 0 ? <>About <strong>{usd(gap)} more</strong> to set aside before {fmtDate(f.tax.dueDate)}.</> : <>Fully covered by your tax savings.</>}
       </p>
-      <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer font-bold text-accent-strong">How this is estimated</summary><p className="mt-1 leading-relaxed">{p.tax.note}</p></details>
       <p className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-strong">
         <strong>What this is:</strong> no employer withholds tax from freelance income, so the IRS and New York expect you to pay as you go, four times a year. Skipping a payment can mean an underpayment penalty, and the full bill still arrives in April.
       </p>

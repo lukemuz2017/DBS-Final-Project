@@ -5,7 +5,7 @@ import { centsToInput, parseDollars } from "@/lib/edit";
 import { rulesOf, STYLES } from "@/lib/engine/rules";
 import { usd } from "@/lib/format";
 import type { MoneyRules, Profile, SavingsStyle } from "@/lib/types";
-import { Field, FormActions, MoneyInput, Segmented } from "./fields";
+import { Field, FormActions, Heading, MoneyInput, Segmented } from "./fields";
 
 // Money rules: the user's cash-flow policy. Shared by Account Details and signup.
 
@@ -64,9 +64,8 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (rules:
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="space-y-2">
-        <div className="text-sm font-bold">Savings style</div>
+        <Heading hint="The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight.">Savings style</Heading>
         <StylePicker value={style} onChange={setStyle} taxPct={p.tax?.setAsidePct ?? 0} />
-        <p className="text-xs text-muted">The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight.</p>
       </div>
       <Field label="Clients usually pay">{() => <Segmented label="Clients usually pay" value={clientsPay} onChange={setClientsPay} options={CLIENTS_PAY} />}</Field>
       <Field label="Keep in checking as a cushion">{() => <Segmented label="Cushion" value={cushion} onChange={setCushion} options={CUSHION} />}</Field>

@@ -14,7 +14,7 @@ import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, Recur
 import { acceptedUpcoming, checklist, decisionFor, incoming, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
 import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
 import { goalNeedCents, goalPace, linkedSaved } from "./goals";
-import { pauseToBalanced, resolveRules, SPEND_CAP_DEFAULT_PCT, type ResolvedRules } from "./rules";
+import { pauseToBalanced, resolveRules, type ResolvedRules } from "./rules";
 
 export const LIMITS_2026 = {
   ira: 750_000,
@@ -344,41 +344,29 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     if (!movesPlannedElsewhere(e)) moves.push(...movesFor(e, destinations(d), buffer, retirement, toGoals));
   }
 
-  // Spending is a commitment too when accepted; otherwise it's planned below.
-  const spent: CashEvent[] = [];
-  const spendMove = (e: CashEvent, cents: number): CashEvent => ({ ...move(e, "spend", "Spending from this payment", cents, undefined, false), fromPlan: false });
-  for (const e of incomes) {
-    const d = decided(e);
-    const s = d ? legOf(d, "spend")?.amountCents ?? 0 : 0;
-    if (s > 0) spent.push(spendMove(e, s));
-  }
-
-  // "Extra to spend" at the bottom of the order is decided after every payment's other
-  // steps (so spending never eats a later payment's savings); anywhere else it's decided
-  // in its place, with a cap.
   const order = rules.order;
-  const spendLast = order[order.length - 1] === "spend";
 
-  // Pass 1, payment by payment in date order: the waterfall. Each step in the user's
-  // order gets up to its cap from what's left of the payment; when it runs out, the steps
-  // below wait for the next payment. "Bills & everyday spending" keeps what checking
-  // needs: steps below it can only use what checking can spare in the low case.
-  const steps = incomes.map((e) => {
-    const r = room(e, [...moves, ...spent]);
+  // Payment by payment in date order: the waterfall. Each step in the user's order gets
+  // up to its cap from what's left of the payment; when it runs out, the steps below wait
+  // for the next payment. "Bills & everyday spending" keeps what checking needs: steps
+  // below it can only use what checking can spare in the low case. Whatever is left after
+  // the last step is the Extra: it stays in checking too.
+  const splits = incomes.map((e) => {
+    const r = room(e, moves);
     const amount = e.amount.base;
     const d = decided(e);
     const month = e.date.base.slice(0, 7);
-    const got = { tax: 0, bills: 0, buffer: 0, retirement: 0, goals: 0, spend: 0 };
+    const got = { tax: 0, bills: 0, buffer: 0, retirement: 0, goals: 0, extra: 0 };
     let shortfall: { cents: number; date: string } | undefined;
-    let left: number;
     if (d) {
       // Already reserved above.
       got.tax = legOf(d, "tax")?.amountCents ?? 0;
       got.buffer = legOf(d, "buffer")?.amountCents ?? 0;
       got.retirement = legOf(d, "retirement")?.amountCents ?? 0;
       got.goals = goalsCapped.get(e.id) ?? 0;
-      got.spend = legOf(d, "spend")?.amountCents ?? 0;
-      left = Math.max(0, amount - got.tax - got.buffer - got.retirement - got.goals - got.spend);
+      // An accepted split's Extra (an older one's "Extra to spend") stays in checking.
+      got.extra = legOf(d, "spend")?.amountCents ?? 0;
+      got.bills = Math.max(0, amount - got.tax - got.buffer - got.retirement - got.goals - got.extra);
     } else {
       const tax = round10((amount * p.tax!.setAsidePct) / 100);
       const afterTax = amount - tax;
@@ -413,14 +401,13 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
           // Push hard saves ahead of the goal's pace.
           const monthLeft = Math.max(0, goalMonthly * rules.goalPace - (goalsByMonth.get(month) ?? 0));
           got.goals = give(floor10(Math.min(round10(monthLeft), goalRoom)));
-        } else if (step === "spend" && !spendLast) got.spend = give(floor10((afterTax * (rules.spendPct ?? SPEND_CAP_DEFAULT_PCT)) / 100));
+        }
       }
       bufferGap -= got.buffer;
       retirementRoom -= got.retirement;
       goalsByMonth.set(month, (goalsByMonth.get(month) ?? 0) + got.goals);
       goalRoom -= got.goals;
-      if (got.spend > 0) spent.push(spendMove(e, got.spend));
-      left = remaining + got.bills; // bills money plus anything left over: it stays in checking
+      got.extra = remaining; // left after every step: it stays in checking
     }
     const to = destinations(d);
     if (!d && !movesPlannedElsewhere(e)) {
@@ -447,21 +434,9 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
         moves.push({ ...m, amount: { low: back("low"), base: back("base"), high: back("high") } });
       }
     }
-    return { e, d, amount, tax: got.tax, buffer: got.buffer, retirement: got.retirement, toGoals: got.goals, inlineSpend: got.spend, bills: got.bills, left, to, lowDate: r.lowDate, shortfall };
-  });
-
-  // Pass 2 (when "Extra to spend" is last): after every payment's other steps, spending
-  // takes what's left over, only as much as is safe in the low case (and its cap, if set).
-  const splits = steps.map((s) => {
-    let spend = s.inlineSpend;
-    if (!s.d && spendLast) {
-      const r = room(s.e, [...moves, ...spent]);
-      const leftover = s.left - s.bills;
-      const cap = rules.spendPct === null ? leftover : floor10(((s.amount - s.tax) * rules.spendPct) / 100);
-      spend = floor10(Math.max(0, Math.min(leftover, r.low, cap)));
-      if (spend > 0) spent.push(spendMove(s.e, spend));
-    }
-    const keep = s.d ? s.left : s.left - (spendLast ? spend : 0);
+    const s = { e, d, amount, tax: got.tax, buffer: got.buffer, retirement: got.retirement, toGoals: got.goals, to, lowDate: r.lowDate, shortfall };
+    const keep = got.bills;
+    const extra = got.extra;
     const checkingId = operatingAccount(p)?.id;
     const taxTo = s.d ? legOf(s.d, "tax")?.toAccountId ?? p.tax!.reserveAccountId : p.tax!.reserveAccountId;
 
@@ -472,7 +447,7 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
       { kind: "buffer" as const, label: p.accounts.find((a) => a.id === s.to.buffer)?.purpose === "emergency" ? "Refill emergency fund" : "Top up your buffer", account: accountName(p, s.to.buffer), toAccountId: s.to.buffer, amountCents: s.buffer },
       { kind: "retirement" as const, label: "Retirement", account: accountName(p, s.to.retirement), toAccountId: s.to.retirement, amountCents: s.retirement },
       { kind: "goals" as const, label: goalLabel, account: accountName(p, s.to.goals), toAccountId: s.to.goals, amountCents: s.toGoals },
-      { kind: "spend" as const, label: "Extra to spend", amountCents: spend },
+      { kind: "spend" as const, label: "Extra", account: accountName(p, checkingId), toAccountId: checkingId, amountCents: extra },
     ].filter((l) => l.amountCents > 0);
 
     const wanted = Boolean(bufferAccount) || goals.length > 0;
@@ -482,8 +457,8 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
         ? `Savings and goals wait: checking needs this money around ${fmtDate(s.lowDate)} in the low case.`
         : ret && s.retirement === 0 && keep > 0
           ? "Retirement waits this time: checking needs the rest after this payment."
-          : spend === 0 && keep > 0
-            ? "Nothing extra to spend yet: the low case still needs the rest for the weeks ahead."
+          : extra === 0 && keep > 0
+            ? "No extra this time: checking needs the rest for the weeks ahead (low case)."
             : undefined;
     const receipt = landedIds.has(s.e.id) ? landedItems.find((i) => i.key === s.e.paymentKey)?.receipt : undefined;
     return { event: s.e, amountCents: s.amount, legs, note: s.d ? undefined : note, key: s.e.paymentKey, accepted: s.d, receipt, shortfall: s.d ? undefined : s.shortfall };

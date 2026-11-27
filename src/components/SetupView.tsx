@@ -6,7 +6,7 @@ import { useEditor } from "@/components/edit/Editor";
 import { DuplicatePrompts, PlaidConnect, RefreshBank } from "@/components/edit/PlaidConnect";
 import { IncomingCard } from "@/components/paydayPanel";
 import { SplitOrderCard } from "@/components/splitOrder";
-import { PencilIcon, SmallButton } from "@/components/edit/fields";
+import { PencilIcon, SmallButton, TitleTip } from "@/components/edit/fields";
 import { AccountsCard, IncomeCard } from "@/components/sections";
 import { PlansPanel, RecurringBillsPanel } from "@/components/setupPanels";
 import { ActivityList } from "@/components/ActivityView";
@@ -14,10 +14,11 @@ import type { CashEvent } from "@/lib/engine/forecast";
 import { Card } from "@/components/ui";
 import type { ProfileStore } from "@/lib/store/types";
 import { daysBetween, usd } from "@/lib/format";
-import { CLIENTS_PAY, CUSHION, styleExample } from "@/components/edit/RulesForm";
+import { CLIENTS_PAY, CUSHION } from "@/components/edit/RulesForm";
 import { dismissGap, GapsList } from "@/components/gaps";
 import { DeleteData } from "@/components/DeleteData";
 import { InfoTip } from "@/components/InfoTip";
+import type { GlossaryKey } from "@/lib/glossary";
 import { rulesOf, STYLES } from "@/lib/engine/rules";
 
 const TYPE_LABEL = { freelance: "Freelance", student: "Student", steady: "Steady paycheck" } as const;
@@ -58,31 +59,29 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
     else edit({ kind: "event", id: e.sourceId });
   };
 
-  const profileRows: [string, string][] = [
+  // A row's label can carry a hover explanation (a glossary term).
+  const profileRows: [string, string, GlossaryKey?][] = [
     ["Name", p.name],
     ["What you do", p.role],
     ["Where", `${p.neighborhood}, ${p.city}`],
     ["How you get paid", TYPE_LABEL[p.profileType]],
     ["Runway target", `${p.runwayTargetWeeks} weeks (about ${Math.round(p.runwayTargetWeeks / 4.33)} months)`],
-    ["Range", p.rangeConfidence === 90 ? "Extra cautious" : "Standard"],
-    ["Estimated tax", p.tax ? `On · set aside ${p.tax.setAsidePct}% of untaxed income` : "Off"],
+    ["Spending confidence", p.rangeConfidence === 90 ? "Cautious" : "Standard"],
+    ["Estimated Tax Savings", p.tax ? `${p.tax.setAsidePct}%` : "Off"],
   ];
 
   let content: ReactNode;
   if (section === "profile") {
     content = (
-      <Card title="Profile & settings" subtitle="Who the forecast is for, and how cautious it should be" action={<SmallButton onClick={() => edit({ kind: "profile" })}><PencilIcon /> Edit</SmallButton>}>
+      <Card title="Profile & settings" action={<SmallButton onClick={() => edit({ kind: "profile" })}><PencilIcon /> Edit</SmallButton>}>
         <dl className="divide-y divide-line text-sm">
-          {profileRows.map(([k, v]) => (
+          {profileRows.map(([k, v, term]) => (
             <div key={k} className="flex justify-between gap-3 py-2.5">
-              <dt className="text-muted">{k}</dt>
+              <dt className="text-muted">{term ? <InfoTip term={term}>{k}</InfoTip> : k}</dt>
               <dd className="text-right font-bold">{v}</dd>
             </div>
           ))}
         </dl>
-        {p.tax && (
-          <p className="mt-3 text-xs text-muted">Untaxed income received this period: <strong className="text-ink">{usd(p.tax.receivedThisPeriodCents)}</strong>. Edit it in settings if it&apos;s out of date.</p>
-        )}
         {store.deleteAll && <DeleteData onDelete={store.deleteAll} />}
       </Card>
     );
@@ -95,7 +94,7 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       ["Minimum weekly spending", r.minWeeklySpendCents ? usd(r.minWeeklySpendCents) : "Not set"],
     ];
     content = (
-      <Card title={<InfoTip term="moneyRules">Money rules</InfoTip>} action={<SmallButton onClick={() => edit({ kind: "rules" })}><PencilIcon /> Edit</SmallButton>}>
+      <Card title={<TitleTip term="moneyRules">Money rules</TitleTip>} action={<SmallButton onClick={() => edit({ kind: "rules" })}><PencilIcon /> Edit</SmallButton>}>
         <dl className="divide-y divide-line text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 py-2.5">
@@ -104,7 +103,6 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
             </div>
           ))}
         </dl>
-        {p.tax && <p className="mt-3 text-xs text-muted">Per $1,000 client payment: {styleExample(r.savingsStyle, p.tax.setAsidePct)}, when checking can spare it.</p>}
       </Card>
     );
     if (p.tax && p.incomeStreams.some((x) => !x.taxWithheld)) {

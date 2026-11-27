@@ -9,7 +9,8 @@ import { paydayPlan, safePay, windfallSplits, type SplitLeg, type WindfallSplit 
 import { isCustomSplit, PUSH_MIN_RUNWAY_WEEKS, STYLES, type ResolvedRules } from "@/lib/engine/rules";
 import { fmtDate, fmtDay, usd } from "@/lib/format";
 import type { Profile, SavingsStyle } from "@/lib/types";
-import { PencilIcon, SmallButton } from "./edit/fields";
+import { PencilIcon, SmallButton, TitleTip } from "./edit/fields";
+import { TaxBreakdown } from "./sections";
 import { InfoTip } from "./InfoTip";
 import { PaydayControls, paymentStatus, StatusLine } from "./paydayPanel";
 import { Card, Meter } from "./ui";
@@ -20,7 +21,8 @@ const LEG_COLOR: Record<SplitLeg["kind"], { bar: string; chip: string }> = {
   buffer: { bar: "bg-band", chip: "bg-accent-soft ring-accent/25" },
   retirement: { bar: "bg-[#b9c1e3]", chip: "bg-[#eef0f7] ring-[#c9cfe6]" },
   goals: { bar: "bg-[#e9bfcd]", chip: "bg-[#fbf0f4] ring-[#efd3dd]" },
-  spend: { bar: "bg-accent", chip: "bg-surface ring-accent/40" },
+  // The Extra: stays in checking. Dashed, so it reads as "left over", not a move.
+  spend: { bar: "bg-accent", chip: "bg-surface ring-0 border border-dashed border-accent/60" },
 };
 
 // ---- shared bodies (no card chrome) ----
@@ -35,6 +37,7 @@ function TaxBody({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: () => voi
         <div>
           <div className="text-xs font-bold text-accent-strong">Due {fmtDay(f.tax.dueDate)}</div>
           <div className="tabular text-3xl font-extrabold">≈ {usd(f.tax.amount)}</div>
+          <div className="text-xs text-muted"><TaxBreakdown f={f} /></div>
         </div>
         {onEdit && <SmallButton onClick={onEdit} label="Tax settings"><PencilIcon /></SmallButton>}
       </div>
@@ -102,7 +105,7 @@ export function SplitBar({ w }: { w: WindfallSplit }) {
             <li key={l.kind} className={`rounded-xl px-3 py-2 ring-1 ${LEG_COLOR[l.kind].chip}`}>
               <div className="text-[11px] font-bold text-muted">{l.label}</div>
               <div className="tabular text-lg font-extrabold">{usd(l.amountCents)}</div>
-              {l.account && <div className="truncate text-[11px] text-muted">→ {l.account}</div>}
+              {l.account && <div className="truncate text-[11px] text-muted">{l.kind === "spend" ? `stays in ${l.account}` : `→ ${l.account}`}</div>}
             </li>
           ))}
         </ul>
@@ -174,7 +177,7 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
     <div className="space-y-5">
       {(w || all.length > 0) && (
         <div id="payday-plan" className="scroll-mt-20">
-          <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={w && <PaymentTabs splits={splits} i={Math.min(i, splits.length - 1)} setI={setI} />}>
+          <Card title={<TitleTip term="windfall">Payday Plan</TitleTip>} action={w && <PaymentTabs splits={splits} i={Math.min(i, splits.length - 1)} setI={setI} />}>
             {justAccepted && (
               <p className="mb-3 rounded-lg bg-accent-soft px-3 py-1.5 text-sm">
                 <strong>{justAccepted.name}</strong> accepted. It&apos;s in your Checklist.{" "}
@@ -199,8 +202,8 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
         </div>
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2">
-        {p.tax && f.tax ? <Card title={<InfoTip term="estimatedTax">Quarterly estimated tax</InfoTip>} className="h-full"><TaxBody p={p} f={f} onEdit={onEditTax} /></Card> : taxFallback}
-        <Card title={<InfoTip term="payYourself">Pay yourself</InfoTip>} className="h-full"><PayBody p={p} /></Card>
+        {p.tax && f.tax ? <Card title={<TitleTip term="estimatedTax">Quarterly estimated tax</TitleTip>} className="h-full"><TaxBody p={p} f={f} onEdit={onEditTax} /></Card> : taxFallback}
+        <Card title={<TitleTip term="payYourself">Pay yourself</TitleTip>} className="h-full"><PayBody p={p} /></Card>
       </div>
     </div>
   );

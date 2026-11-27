@@ -1,5 +1,6 @@
 "use client";
 
+import { TitleTip } from "@/components/edit/fields";
 import { refundPlan, retirementOutlook } from "@/lib/engine/plan";
 import { fmtDate, usd } from "@/lib/format";
 import type { Profile } from "@/lib/types";
@@ -39,7 +40,7 @@ export function RefundPlanCard({ p }: { p: Profile }) {
     ...(r.otherIncomeCents ? ([["Other income", r.otherIncomeCents]] as [string, number][]) : []),
   ];
   return (
-    <Card title={<InfoTip term="refundPlan">Refund plan</InfoTip>} subtitle={`Winter refund, ${fmtDate(r.refundDate)} → spring refund, ${fmtDate(r.nextRefundDate)} (${r.weeks} weeks)`}>
+    <Card title={<TitleTip term="refundPlan">Refund plan</TitleTip>} subtitle={`Winter refund, ${fmtDate(r.refundDate)} → spring refund, ${fmtDate(r.nextRefundDate)} (${r.weeks} weeks)`}>
       <dl className="divide-y divide-line text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 py-1.5">

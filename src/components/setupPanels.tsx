@@ -64,7 +64,7 @@ export function RecurringBillsPanel({ p, onEdit, onRemove }: { p: Profile; onEdi
   return (
     <Card
       title="Recurring bills"
-      subtitle="Rent, utilities, loans, subscriptions and anything else that repeats"
+      subtitle="Rent, utilities, loans, subscriptions, etc."
       action={<SmallButton onClick={() => onEdit()}><PlusIcon /> Add bill</SmallButton>}
     >
       <dl className="mb-4 flex flex-wrap gap-2 text-sm">
@@ -116,7 +116,6 @@ export function PlansPanel({ p, onEdit, onRemove }: { p: Profile; onEdit: (id?: 
   const sorted = [...p.plannedEvents].sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
   const upcoming = sorted.filter((e) => e.dueDate > p.today);
   const past = sorted.filter((e) => e.dueDate <= p.today);
-  const out = upcoming.filter((e) => e.amountCents < 0).reduce((s, e) => s + e.amountCents, 0);
 
   const row = (e: (typeof sorted)[number], muted = false) => (
     <li key={e.id} className="flex items-center justify-between gap-2 py-2">
@@ -133,12 +132,19 @@ export function PlansPanel({ p, onEdit, onRemove }: { p: Profile; onEdit: (id?: 
   );
 
   return (
-    <Card title="One-off plans" subtitle="Trips, deposits, big purchases, or money you're expecting once" action={<SmallButton onClick={() => onEdit()}><PlusIcon /> Add a plan</SmallButton>}>
-      <dl className="mb-4 flex flex-wrap gap-2 text-sm">
-        <div className="rounded-xl bg-[#f6f1e9] px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">Coming up</dt><dd className="font-extrabold">{upcoming.length}</dd></div>
-        <div className="rounded-xl bg-[#f6f1e9] px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">Planned spending</dt><dd className="tabular font-extrabold">{usd(out)}</dd></div>
-      </dl>
-      {upcoming.length === 0 ? <p className="text-sm text-muted">Nothing planned. Add a trip, a deposit or a big purchase so the forecast can see it coming.</p> : <ul className="divide-y divide-line text-sm">{upcoming.map((e) => row(e))}</ul>}
+    <Card title="One-off plans" action={<SmallButton onClick={() => onEdit()}><PlusIcon /> Add a plan</SmallButton>}>
+      {upcoming.length === 0 ? (
+        <p className="text-sm text-muted">Nothing planned. Add a trip, a deposit or a big purchase so the forecast can see it coming.</p>
+      ) : (
+        <>
+          <ul className="divide-y divide-line text-sm">{upcoming.map((e) => row(e))}</ul>
+          {/* The sum of the plans above, under a double rule. */}
+          <div className="mt-1 flex justify-between gap-2 border-t-[3px] border-double border-muted/60 pt-2 text-sm font-bold">
+            <span>Total</span>
+            <span className="tabular mr-[68px]">{usd(upcoming.reduce((t, e) => t + e.amountCents, 0), { sign: true })}</span>
+          </div>
+        </>
+      )}
       {past.length > 0 && (
         <details className="mt-3 text-sm">
           <summary className="cat-head cursor-pointer">Past plans ({past.length})</summary>

@@ -39,14 +39,14 @@ const withOrder = (p: Profile, order: StepId[], extra: Partial<NonNullable<Profi
 describe("presets and your own order", () => {
   it("every style starts from the recommended order; yours is cleaned up and saved", () => {
     for (const s of Object.values(STYLES)) expect(s.order).toEqual(STEP_IDS);
-    expect(normalizeOrder(["retirement", "tax", "nope" as StepId, "tax"])).toEqual(["retirement", "tax", "bills", "buffer", "goals", "spend"]);
-    expect(resolveRules(withOrder(base(), ["tax", "bills", "retirement", "buffer", "goals", "spend"])).order).toEqual(["tax", "bills", "retirement", "buffer", "goals", "spend"]);
+    expect(normalizeOrder(["retirement", "tax", "nope" as StepId, "tax"])).toEqual(["retirement", "tax", "bills", "buffer", "goals"]);
+    expect(resolveRules(withOrder(base(), ["tax", "bills", "retirement", "buffer", "goals"])).order).toEqual(["tax", "bills", "retirement", "buffer", "goals"]);
   });
 
   it("knows when you've customized it", () => {
     expect(isCustomSplit(base())).toBe(false);
     expect(isCustomSplit(withOrder(base(), STEP_IDS))).toBe(false);
-    expect(isCustomSplit(withOrder(base(), ["tax", "bills", "retirement", "buffer", "goals", "spend"]))).toBe(true);
+    expect(isCustomSplit(withOrder(base(), ["tax", "bills", "retirement", "buffer", "goals"]))).toBe(true);
     expect(isCustomSplit({ ...base(), splitPolicy: { retirementPct: 5 } })).toBe(true);
   });
 
@@ -60,7 +60,7 @@ describe("presets and your own order", () => {
 describe("the waterfall", () => {
   it("with plenty of money, the order changes nothing", () => {
     const a = legs(base());
-    const b = legs(withOrder(base(), ["tax", "bills", "retirement", "goals", "buffer", "spend"]));
+    const b = legs(withOrder(base(), ["tax", "bills", "retirement", "goals", "buffer"]));
     expect({ ...b, keep: undefined, spend: undefined }).toEqual({ ...a, keep: undefined, spend: undefined });
   });
 
@@ -68,7 +68,7 @@ describe("the waterfall", () => {
     // Big caps: 80% each to the buffer and retirement can't both fit in $1,400.
     const big = { ...base(), splitPolicy: { bufferPct: 80, retirementPct: 80 } };
     expect(legs(big)).toMatchObject({ tax: 60_000, buffer: 112_000, retirement: 28_000 });
-    expect(legs(withOrder(big, ["tax", "bills", "retirement", "buffer", "goals", "spend"]))).toMatchObject({ tax: 60_000, retirement: 112_000, buffer: 28_000 });
+    expect(legs(withOrder(big, ["tax", "bills", "retirement", "buffer", "goals"]))).toMatchObject({ tax: 60_000, retirement: 112_000, buffer: 28_000 });
     expect(sum(big)).toBe(200_000);
   });
 
@@ -80,7 +80,7 @@ describe("the waterfall", () => {
     expect(w.shortfall).toBeUndefined();
     // Bills moved to the bottom: the savings steps take their caps first, and the split
     // says how short checking could come up, and when.
-    const risky = withOrder(tight, ["tax", "buffer", "retirement", "goals", "spend", "bills"]);
+    const risky = withOrder(tight, ["tax", "buffer", "retirement", "goals", "bills"]);
     const r = windfallSplits(risky)[0];
     expect(r.legs.find((l) => l.kind === "buffer")!.amountCents).toBeGreaterThan(0);
     expect(r.shortfall!.cents).toBeGreaterThan(0);
@@ -89,7 +89,7 @@ describe("the waterfall", () => {
   });
 
   it("Tax moved down: if the payment runs out first, less is set aside, and the forecast agrees", () => {
-    const big = { ...base(), splitPolicy: { bufferPct: 100, order: ["buffer", "tax", "bills", "retirement", "goals", "spend"] as StepId[] } };
+    const big = { ...base(), splitPolicy: { bufferPct: 100, order: ["buffer", "tax", "bills", "retirement", "goals"] as StepId[] } };
     const l = legs(big);
     expect(l.buffer).toBe(140_000); // 100% of $1,400 after tax
     expect(l.tax).toBe(60_000); // still fits: $2,000 − $1,400
@@ -103,18 +103,28 @@ describe("the waterfall", () => {
     expect(forecastWithPlan(due).tax!.plannedSetAside).toBe(forecast(due).tax!.plannedSetAside - 28_000);
   });
 
-  it("Extra to spend: last, it takes what's left and safe; higher up, it has a cap", () => {
-    expect(legs(base()).spend).toBeGreaterThan(0);
-    const early = withOrder(base(), ["tax", "bills", "spend", "buffer", "retirement", "goals"], { spendPct: 20 });
-    expect(legs(early).spend).toBe(28_000); // 20% of $1,400
-    const defaultCap = withOrder(base(), ["tax", "bills", "spend", "buffer", "retirement", "goals"]);
-    expect(legs(defaultCap).spend).toBe(14_000); // 10% when moved up without a cap
+  it("what's left after every step is the Extra: it stays in checking, nothing is assumed spent", () => {
+    const w = windfallSplits(base())[0];
+    const extra = w.legs.find((l) => l.kind === "spend")!;
+    expect(extra).toMatchObject({ label: "Extra", toAccountId: "chk" });
+    // Tax, buffer, retirement and goals as before; what checking needs is "keep"; the rest is Extra.
+    const moved = w.legs.filter((l) => l.kind !== "keep" && l.kind !== "spend").reduce((s, l) => s + l.amountCents, 0);
+    expect(extra.amountCents + (legs(base()).keep ?? 0)).toBe(200_000 - moved);
+    // The plan never moves or spends the Extra: no event for it.
+    expect(paydayPlan(base()).events.some((e) => e.id.startsWith("plan-spend"))).toBe(false);
+  });
+
+  it("an old saved order with \"spend\" in it loads as the five steps, and an old spend cap is ignored", () => {
+    const old = { ...base(), splitPolicy: { order: ["tax", "spend", "bills", "buffer", "retirement", "goals"], spendPct: 20 } } as unknown as Profile;
+    expect(resolveRules(old).order).toEqual(STEP_IDS);
+    expect(isCustomSplit(old)).toBe(false);
+    expect(legs(old)).toEqual(legs(base()));
   });
 
   it("Push hard, paused, keeps your order", () => {
-    const tight = { ...base({ rules: { savingsStyle: "push" }, plannedEvents: [{ id: "x", name: "Big bill", kind: "other", amountCents: -1_200_000, dueDate: "2027-01-10" }] }), splitPolicy: { order: ["tax", "bills", "retirement", "buffer", "goals", "spend"] as StepId[] } };
+    const tight = { ...base({ rules: { savingsStyle: "push" }, plannedEvents: [{ id: "x", name: "Big bill", kind: "other", amountCents: -1_200_000, dueDate: "2027-01-10" }] }), splitPolicy: { order: ["tax", "bills", "retirement", "buffer", "goals"] as StepId[] } };
     const r = paydayPlan(tight).rules;
     expect(r).toMatchObject({ pushPaused: true, applied: "balanced" });
-    expect(r.order).toEqual(["tax", "bills", "retirement", "buffer", "goals", "spend"]);
+    expect(r.order).toEqual(["tax", "bills", "retirement", "buffer", "goals"]);
   });
 });

@@ -28,7 +28,7 @@ export const LEG_LABEL: Record<PaydayLegKind, string> = {
   buffer: "Buffer",
   retirement: "Retirement",
   goals: "Goals",
-  spend: "Yours to spend",
+  spend: "Extra",
 };
 
 const round10 = (c: number) => Math.round(c / 1000) * 1000;
@@ -110,7 +110,8 @@ export function PaydayControls({ p, w, update, streamName, onAccepted }: { p: Pr
 }
 
 export function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile; basis: number; legs: SplitLeg[]; onAccept: (legs: SplitLeg[]) => void; onCancel: () => void }) {
-  const editable = legs.filter((l) => l.kind !== "keep");
+  // The Extra and "keep" both stay in checking: what isn't moved lands there.
+  const editable = legs.filter((l) => l.kind !== "keep" && l.kind !== "spend");
   const [values, setValues] = useState<Record<string, string>>(Object.fromEntries(editable.map((l) => [l.kind, centsToInput(l.amountCents)])));
   const parsed = editable.map((l) => ({ ...l, amountCents: parseDollars(values[l.kind] ?? "0") }));
   const valid = parsed.every((l) => l.amountCents !== null && l.amountCents >= 0);

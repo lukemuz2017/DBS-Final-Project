@@ -1,6 +1,6 @@
 "use client";
 
-// Money rules → "Where each payment goes": drag the Payday Plan's steps into your own
+// Money rules → "Payment Preferences": drag the Payday Plan's steps into your own
 // order, set each step's cap, and see the next payment's split change as you go. Order
 // decides who is filled first when a payment can't cover everything; leftover stays in
 // checking. Tax and Bills are recommended first; moving them down asks first.
@@ -8,10 +8,10 @@
 import { useState, type DragEvent } from "react";
 import { createPortal } from "react-dom";
 import { paydayPlan, windfallSplits } from "@/lib/engine/plan";
-import { isCustomSplit, RECOMMENDED_TOP, rulesOf, SPEND_CAP_DEFAULT_PCT, STYLES } from "@/lib/engine/rules";
+import { isCustomSplit, RECOMMENDED_TOP, rulesOf, STYLES } from "@/lib/engine/rules";
 import type { Profile, SavingsStyle, SplitPolicy, StepId } from "@/lib/types";
 import { SplitBar } from "./freelanceSection";
-import { InfoTip } from "./InfoTip";
+import { TitleTip } from "./edit/fields";
 import { Card, Chip } from "./ui";
 
 type Update = (fn: (p: Profile) => Profile) => void;
@@ -22,10 +22,9 @@ const STEP_LABEL: Record<StepId, string> = {
   buffer: "Emergency fund",
   goals: "Goals",
   retirement: "Retirement",
-  spend: "Extra to spend",
 };
 
-const SAVINGS: StepId[] = ["buffer", "goals", "retirement", "spend"];
+const SAVINGS: StepId[] = ["buffer", "goals", "retirement"];
 
 /** Tax or Bills below a savings step: the order Runway warns about. */
 function risky(order: StepId[]): StepId | null {
@@ -94,23 +93,11 @@ export function SplitOrderCard({ p, update }: { p: Profile; update: Update }) {
         return <span><PctInput label="Retirement %" value={rules.retirementPct} onChange={(v) => setPolicy({ retirementPct: v })} /> after tax</span>;
       case "goals":
         return <span>{rules.goalPace > 1 ? `${rules.goalPace}× ` : ""}monthly pace</span>;
-      case "spend": {
-        const last = order[order.length - 1] === "spend";
-        if (rules.spendPct === null && last) {
-          return (
-            <span>
-              All that&apos;s left{" "}
-              <button type="button" onClick={() => setPolicy({ spendPct: SPEND_CAP_DEFAULT_PCT })} className="text-accent-strong underline decoration-dotted">set a cap</button>
-            </span>
-          );
-        }
-        return <span><PctInput label="Extra to spend %" value={rules.spendPct ?? SPEND_CAP_DEFAULT_PCT} onChange={(v) => setPolicy({ spendPct: v })} /> after tax</span>;
-      }
     }
   };
 
   return (
-    <Card title={<InfoTip term="splitOrder">Where each payment goes</InfoTip>}>
+    <Card title={<TitleTip term="splitOrder">Payment Preferences</TitleTip>}>
       <div className="flex flex-wrap items-center gap-1.5">
         {(Object.keys(STYLES) as SavingsStyle[]).map((k) => {
           const on = !custom && style === k;

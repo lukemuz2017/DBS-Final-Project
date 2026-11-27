@@ -1,17 +1,49 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { InfoTip } from "../InfoTip";
+import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 
 export const inputCls =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20";
 
+/** The ⓘ next to a label: the explanation shows on hover (or tap), not as text on the page. */
+export function HintTip({ title, hint }: { title: string; hint: ReactNode }) {
+  return (
+    <InfoTip tip={{ title, body: hint }} underline={false}>
+      {/* Same circled "i" as the other info icons in the app. */}
+      <span aria-label={`About ${title}`} className="ml-1 inline-flex align-[-2px] text-muted hover:text-accent-strong">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M7 6.2v3.6M7 4.1v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </span>
+    </InfoTip>
+  );
+}
+
+/** A card title with an ⓘ that explains it (a glossary term), instead of a hover on the title itself. */
+export function TitleTip({ term, children }: { term: GlossaryKey; children: string }) {
+  return <>{children}<HintTip title={GLOSSARY[term].title} hint={GLOSSARY[term].body} /></>;
+}
+
+/** A form heading (not tied to one input) with an optional ⓘ hint. */
+export function Heading({ children, hint }: { children: string; hint?: ReactNode }) {
+  return <div className="text-sm font-bold">{children}{hint && <HintTip title={children} hint={hint} />}</div>;
+}
+
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (id: string) => ReactNode }) {
   const id = useId();
+  // "Optional" stays visible next to the label (you need it to fill the form in); the
+  // rest of a hint goes in the ⓘ bubble.
+  const optional = hint ? /^optional\b/i.test(hint) : false;
+  const rest = hint?.replace(/^optional[:,]?\s*/i, "").replace(/^(\w)/, (c) => c.toUpperCase());
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-bold">{label}</label>
+      <div className="text-sm font-bold">
+        <label htmlFor={id}>{label}</label>
+        {optional && <span className="ml-1 font-normal text-muted">(optional)</span>}
+        {rest && <HintTip title={label} hint={rest} />}
+      </div>
       {children(id)}
-      {error ? <p className="text-xs font-bold text-warn">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      {error && <p className="text-xs font-bold text-warn">{error}</p>}
     </div>
   );
 }

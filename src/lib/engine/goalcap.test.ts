@@ -31,11 +31,11 @@ function base(over: Partial<Profile> = {}): Profile {
 }
 const leg = (legs: { kind: string; amountCents: number }[], k: string) => legs.find((l) => l.kind === k)?.amountCents ?? 0;
 const total = (legs: { amountCents: number }[]) => legs.reduce((s, l) => s + l.amountCents, 0);
-/** Accept split i adjusted so goals get `goals`: the change comes out of "Extra to spend" (all of it is spend in this fixture). */
+/** Accept split i adjusted so goals get `goals`: the change comes out of the Extra (what's left after every step). */
 function acceptWithGoals(p: Profile, i: number, goals: number): Profile {
   const w = windfallSplits(p)[i];
   const delta = goals - leg(w.legs, "goals");
-  if (leg(w.legs, "spend") < delta) throw new Error("fixture: not enough spend to move");
+  if (leg(w.legs, "spend") < delta) throw new Error("fixture: not enough Extra to move");
   const others = w.legs.filter((l) => l.kind !== "goals").map((l) => (l.kind === "spend" ? { ...l, amountCents: l.amountCents - delta } : l));
   const legs = [...others, { kind: "goals" as const, label: "Trip", amountCents: goals, toAccountId: "trip" }];
   expect(total(legs)).toBe(w.amountCents);

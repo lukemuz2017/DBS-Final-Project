@@ -40,7 +40,7 @@ export const GLOSSARY = {
   },
   range: {
     title: "The range",
-    body: "From the low case to the high case. It widens the further out you look, and it's wider when your income is less predictable.",
+    body: "From the low case to the high case. The low case has every Likely payment at its latest date and lowest amount, and everyday spending a bit above your average; the high case is the opposite. It widens the further out you look and around payments that could arrive late.",
   },
   otherExpenses: {
     title: "Other expenses (est.)",
@@ -55,7 +55,7 @@ export const GLOSSARY = {
     body: "A plan for each upcoming client payment. Tax set-aside comes first, because no one withholds it for you. Then: what the next weeks need, a buffer top-up if your runway is below target, retirement (if the expected case can afford it), and whatever the low case says is truly yours to spend.",
   },
   splitOrder: {
-    title: "Where each payment goes",
+    title: "Payment Preferences",
     body: "Each client payment fills these steps from the top, each up to its amount. When a payment can't cover them all, the steps below wait for the next one. Whatever's left stays in checking. Your savings style sets a starting order and amounts; drag or edit to make it yours. Splits you've accepted keep their amounts.",
   },
   moneyRules: {
@@ -150,6 +150,10 @@ export const GLOSSARY = {
     body: "A transfer between your own accounts that keeps checking above $0 in the low case. Runway never moves money itself; you make the transfer.",
   },
   onPace: { title: "On pace", body: "Saved so far plus your monthly amount reaches the target by the date you set." },
+  lowCaseSpending: {
+    title: "Spending confidence",
+    body: "The low case assumes you spend a bit more than your weekly average. Standard plans for a slightly heavy week; Cautious plans for a heavier one, so the low line sits a little lower and dips show up sooner.",
+  },
   refilling: {
     title: "Refilling",
     body: "Your Cash Runway is under its target, so the Payday Plan puts money into your emergency fund before any other goal, until runway is back on target.",

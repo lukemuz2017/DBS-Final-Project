@@ -134,7 +134,7 @@ export interface Forecast {
   lowest: { base: number; baseDate: string; low: number; lowDate: string };
   runway: { weeks: number; weeklyBurn: number; liquid: number; target: number };
   /** setAside is in tax savings today; plannedSetAside is what the Payday Plan adds before the due date. */
-  tax?: { amount: number; dueDate: string; setAside: number; plannedSetAside: number; covered: boolean };
+  tax?: { amount: number; dueDate: string; setAside: number; plannedSetAside: number; covered: boolean; basis?: TaxBasis };
   cushion: number;
   /** True when some numbers assume the Payday Plan is followed. */
   followsPlan: boolean;
@@ -185,7 +185,18 @@ export function nextDueDate(today: string, day?: number): string {
   return addDays(today, 30);
 }
 
-function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[]; taxAmount?: number } {
+/** How the estimated tax was figured: untaxed income this period × the set-aside %. */
+export interface TaxBasis {
+  /** Received so far this period: what you entered plus expected payments that already landed. */
+  receivedCents: number;
+  /** Still expected before the period ends (expected case). */
+  expectedCents: number;
+  pct: number;
+  periodStart: string;
+  periodEnd: string;
+}
+
+function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[]; taxAmount?: number; taxBasis?: TaxBasis } {
   const events: CashEvent[] = [];
   const inRange = (d: string) => d >= from && d <= to;
 
@@ -293,6 +304,7 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
   // plus what the base case expects before the period ends). A planned
   // tax_payment on the due date overrides this.
   let taxAmount: number | undefined;
+  let taxBasis: TaxBasis | undefined;
   if (p.tax && inRange(p.tax.dueDate) && !p.plannedEvents.some((e) => e.kind === "tax_payment" && e.dueDate === p.tax!.dueDate)) {
     const untaxedStreams = new Set(p.incomeStreams.filter((s) => !s.taxWithheld).map((s) => s.id));
     const expected = events
@@ -305,6 +317,7 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
       .items.filter((i) => i.status === "received" && !i.taxWithheld && i.receipt!.date >= periodStart && i.receipt!.date <= p.tax!.periodEnd)
       .reduce((sum, i) => sum + i.receipt!.amountCents, 0);
     taxAmount = -ceilHundred(((p.tax.receivedThisPeriodCents + landed + expected) * p.tax.setAsidePct) / 100);
+    taxBasis = { receivedCents: p.tax.receivedThisPeriodCents + landed, expectedCents: expected, pct: p.tax.setAsidePct, periodStart, periodEnd: p.tax.periodEnd };
     events.push({
       id: "est-tax",
       sourceId: "tax",
@@ -356,7 +369,7 @@ function buildEvents(p: Profile, from: string, to: string): { events: CashEvent[
     if (ev) events.push(ev);
   }
 
-  return { events, taxAmount };
+  return { events, taxAmount, taxBasis };
 }
 
 /**
@@ -650,7 +663,7 @@ export function forecast(p: Profile, opts: { scope?: Scope; extra?: CashEvent[] 
   if (p.tax && taxAmount !== undefined) {
     const setAside = p.accounts.find((a) => a.id === p.tax!.reserveAccountId)?.balanceCents ?? 0;
     const planned = setAsideBefore(p.tax.dueDate);
-    tax = { amount: -taxAmount, dueDate: p.tax.dueDate, setAside, plannedSetAside: planned, covered: setAside + planned >= -taxAmount };
+    tax = { amount: -taxAmount, dueDate: p.tax.dueDate, setAside, plannedSetAside: planned, covered: setAside + planned >= -taxAmount, basis: built.taxBasis };
   }
 
   return {

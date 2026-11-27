@@ -14,7 +14,7 @@ export const DEFAULT_RULES: MoneyRules = {
 };
 
 /** The Payday Plan's steps, in the order a payment fills them (the user can drag them). */
-export const STEP_IDS: StepId[] = ["tax", "bills", "buffer", "retirement", "goals", "spend"];
+export const STEP_IDS: StepId[] = ["tax", "bills", "buffer", "retirement", "goals"];
 
 /** Tax first, then what checking needs: the order Runway recommends. */
 export const RECOMMENDED_TOP: StepId[] = ["tax", "bills"];
@@ -22,16 +22,13 @@ export const RECOMMENDED_TOP: StepId[] = ["tax", "bills"];
 /**
  * What each savings style does to a client payment, after tax: a preset order and caps.
  * Every preset keeps the recommended order; styles differ in how much each step takes.
- * spendPct null = "Extra to spend" takes whatever is left (it sits last).
+ * Whatever is left after the last step is the Extra: it stays in checking.
  */
-export const STYLES: Record<SavingsStyle, { label: string; bufferPct: number; retirementPct: number; goalPace: number; spendPct: number | null; order: StepId[] }> = {
-  safe: { label: "Play it safe", bufferPct: 35, retirementPct: 5, goalPace: 1, spendPct: null, order: STEP_IDS },
-  balanced: { label: "Balanced", bufferPct: 25, retirementPct: 10, goalPace: 1, spendPct: null, order: STEP_IDS },
-  push: { label: "Push hard", bufferPct: 15, retirementPct: 20, goalPace: 1.5, spendPct: null, order: STEP_IDS },
+export const STYLES: Record<SavingsStyle, { label: string; bufferPct: number; retirementPct: number; goalPace: number; order: StepId[] }> = {
+  safe: { label: "Play it safe", bufferPct: 35, retirementPct: 5, goalPace: 1, order: STEP_IDS },
+  balanced: { label: "Balanced", bufferPct: 25, retirementPct: 10, goalPace: 1, order: STEP_IDS },
+  push: { label: "Push hard", bufferPct: 15, retirementPct: 20, goalPace: 1.5, order: STEP_IDS },
 };
-
-/** "Extra to spend" placed above other steps needs a cap, or it would take everything below it. */
-export const SPEND_CAP_DEFAULT_PCT = 10;
 
 /** A valid order: every step exactly once (unknown ids dropped, missing ones appended in the default order). */
 export function normalizeOrder(order?: StepId[]): StepId[] {
@@ -45,7 +42,7 @@ export function isCustomSplit(p: Profile): boolean {
   const sp = p.splitPolicy;
   if (!sp) return false;
   const order = normalizeOrder(sp.order);
-  return order.join() !== s.order.join() || (sp.bufferPct !== undefined && sp.bufferPct !== s.bufferPct) || (sp.retirementPct !== undefined && sp.retirementPct !== s.retirementPct) || (sp.spendPct !== undefined && sp.spendPct !== s.spendPct);
+  return order.join() !== s.order.join() || (sp.bufferPct !== undefined && sp.bufferPct !== s.bufferPct) || (sp.retirementPct !== undefined && sp.retirementPct !== s.retirementPct);
 }
 
 /** Push hard needs this much Cash Runway, and no dip below $0 in the low case. */
@@ -65,8 +62,6 @@ export interface ResolvedRules {
   bufferPct: number;
   retirementPct: number;
   goalPace: number;
-  /** Extra to spend: % of the after-tax payment, or null for "whatever is left". */
-  spendPct: number | null;
   /** The order a payment fills the steps in (the user's, or the style's). */
   order: StepId[];
   cushionWeeks: number;
@@ -96,12 +91,11 @@ export function resolveRules(p: Profile, cash?: { runwayWeeks: number; lowestLow
     applied,
     pushPaused: Boolean(pausedBy),
     pausedBy,
-    // The user's own caps (Money rules → Where each payment goes) win over the style's.
+    // The user's own caps (Money rules → Payment Preferences) win over the style's.
     bufferPct: sp.bufferPct ?? s.bufferPct,
     // Then an explicit share on the retirement setup, then the style's default.
     retirementPct: sp.retirementPct ?? p.retirement?.windfallPct ?? s.retirementPct,
     goalPace: s.goalPace,
-    spendPct: sp.spendPct !== undefined ? sp.spendPct : s.spendPct,
     order: normalizeOrder(sp.order ?? s.order),
     cushionWeeks: r.cushionWeeks,
     // Pay yourself plans on the expected case only when every income is Certain (a

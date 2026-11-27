@@ -14,7 +14,7 @@ import { InfoTip } from "@/components/InfoTip";
 import { useEditor } from "@/components/edit/Editor";
 import { FinishSetup } from "@/components/FinishSetup";
 import { dismissGap } from "@/components/gaps";
-import { PencilIcon } from "@/components/edit/fields";
+import { PencilIcon, TitleTip } from "@/components/edit/fields";
 import {
   HeroStats,
   TaxCard,
@@ -225,7 +225,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                 {p.profileType !== "student" && p.retirement && (
                   <section>
                     <h3 className="mb-3 font-display text-xl font-bold text-accent-strong">
-                      <InfoTip term={p.profileType === "freelance" ? "retirementSelf" : "retirementEmployer"}>Retirement</InfoTip>
+                      <TitleTip term={p.profileType === "freelance" ? "retirementSelf" : "retirementEmployer"}>Retirement</TitleTip>
                     </h3>
                     <RetirementCard p={p} />
                   </section>

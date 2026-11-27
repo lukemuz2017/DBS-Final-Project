@@ -20,8 +20,8 @@ import { everydaySpending } from "./spending";
 const STYLES: SavingsStyle[] = ["safe", "balanced", "push"];
 // Custom "where each payment goes" orders, including the risky ones (tax and bills last).
 const ORDERS: { name: string; policy: NonNullable<Profile["splitPolicy"]> }[] = [
-  { name: "upside down", policy: { order: ["spend", "goals", "retirement", "buffer", "bills", "tax"], spendPct: 15, bufferPct: 60, retirementPct: 40 } },
-  { name: "retirement first", policy: { order: ["retirement", "tax", "bills", "goals", "buffer", "spend"], retirementPct: 50 } },
+  { name: "upside down", policy: { order: ["goals", "retirement", "buffer", "bills", "tax"], bufferPct: 60, retirementPct: 40 } },
+  { name: "retirement first", policy: { order: ["retirement", "tax", "bills", "goals", "buffer"], retirementPct: 50 } },
 ];
 const PROFILES: { name: string; p: Profile }[] = [
   ...ALL_DEMO_PROFILES.flatMap((p) => STYLES.map((s) => ({ name: `${p.slug} / ${s}`, p: { ...p, rules: { ...p.rules, savingsStyle: s } } as Profile }))),

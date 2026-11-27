@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { OUTLOOK_RULES, type KeepPace, type RetirementOutlook } from "@/lib/engine/plan";
 import { fmtDate, usd } from "@/lib/format";
 import { InfoTip } from "./InfoTip";
+import { TitleTip } from "./edit/fields";
 import { Chip } from "./ui";
 
 const YOU = "var(--accent)";
@@ -86,7 +87,7 @@ function LongTermOutlook({ o, action }: { o: RetirementOutlook; action: ReactNod
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-sm text-muted">
-            <InfoTip term="retirementOutlook">Long-term outlook</InfoTip>
+            <TitleTip term="retirementOutlook">Long-term outlook</TitleTip>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="tabular text-2xl font-extrabold">

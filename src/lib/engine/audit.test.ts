@@ -110,7 +110,7 @@ describe("money audit (plaid branch)", () => {
     const p = profile({
       today: "2026-11-13",
       incomeStreams: [{ ...profile().incomeStreams[0], amountSpreadCents: 50_000 }],
-      splitPolicy: { bufferPct: 150, order: ["buffer", "tax", "bills", "retirement", "goals", "spend"] as StepId[] },
+      splitPolicy: { bufferPct: 150, order: ["buffer", "tax", "bills", "retirement", "goals"] as StepId[] },
     });
     const f = forecastWithPlan(p);
     const intoTax = f.events.filter((e) => e.toAccountId === "tax" && e.included.low && (e.id.startsWith("setaside-") || e.id.startsWith("plan-tax-short")));

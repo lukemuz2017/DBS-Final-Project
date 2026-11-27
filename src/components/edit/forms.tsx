@@ -7,7 +7,8 @@ import { estimatedTaxPeriod } from "@/lib/engine/taxPeriods";
 import { centsToInput, newId, parseDollars, repeatPayments, summarizeStream, type RepeatCadence } from "@/lib/edit";
 import { addDays, daysBetween, toDate, usd } from "@/lib/format";
 import type { Account, Confidence, Goal, IncomeStream, PlannedEvent, Profile, ProfileType, RecurringBill, TaxSetup, Tier } from "@/lib/types";
-import { Button, Check, Field, FormActions, inputCls, MoneyInput, Segmented } from "./fields";
+import { Button, Check, Field, FormActions, Heading, inputCls, MoneyInput, Segmented } from "./fields";
+import { GLOSSARY } from "@/lib/glossary";
 
 type Done = { onCancel: () => void };
 
@@ -86,9 +87,8 @@ export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave
       </div>
 
       <div className="space-y-2">
-        <div className="text-sm font-bold">How you get paid</div>
+        <Heading hint={`${TYPE_HELP[type]} This only changes what you see first; you can switch any time.`}>How you get paid</Heading>
         <Segmented label="Profile type" value={type} onChange={setType} options={[{ value: "freelance", label: "Freelance" }, ...(FEATURES.students || p.profileType === "student" ? [{ value: "student" as const, label: "Student" }] : []), { value: "steady", label: "Steady paycheck" }]} />
-        <p className="text-xs text-muted">{TYPE_HELP[type]} This only changes what you see first; you can switch any time.</p>
       </div>
 
       <Field label="Runway target" hint="How long your cash should last if income stopped. The usual guidance is 3–6 months; freelancers often aim for 6.">
@@ -103,16 +103,14 @@ export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave
       </Field>
 
       <div className="space-y-2">
-        <div className="text-sm font-bold">How cautious should the range be?</div>
-        <Segmented label="Range caution" value={conf} onChange={setConf} options={[{ value: "80", label: "Standard" }, { value: "90", label: "Extra cautious" }]} />
-        <p className="text-xs text-muted">Extra cautious widens the low end, so dips get flagged earlier.</p>
+        <Heading hint={GLOSSARY.lowCaseSpending.body}>Spending confidence</Heading>
+        <Segmented label="Spending confidence" value={conf} onChange={setConf} options={[{ value: "80", label: "Standard" }, { value: "90", label: "Cautious" }]} />
       </div>
 
       <div className="space-y-3 rounded-xl bg-[#faf6ef] p-4 ring-1 ring-line">
         <div className="space-y-2">
-          <div className="text-sm font-bold">Are taxes taken out of your pay?</div>
+          <Heading hint={taxOn ? "Runway sets aside tax from untaxed income and reminds you of quarterly estimated-tax due dates." : "Your employer withholds tax, so there's nothing to set aside."}>Are taxes taken out of your pay?</Heading>
           <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />
-          <p className="text-xs text-muted">{taxOn ? "Runway sets aside tax from untaxed income and reminds you of quarterly estimated-tax due dates." : "Your employer withholds tax, so there's nothing to set aside."}</p>
         </div>
         {taxOn && (
           <div className="grid gap-4 sm:grid-cols-2">
