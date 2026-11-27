@@ -125,6 +125,8 @@ export interface Forecast {
   taxEarmarkToday: number;
   /** Owed today on cards paid in full (net of payments already out of checking): spent, so not runway. */
   cardsOwedToday: number;
+  /** Cash today: checking and savings, minus tax savings (owed to the IRS) and what's owed on cards paid in full. */
+  cashToday: number;
   reserveAccounts: { id: string; name: string; balance: number }[];
   events: CashEvent[];
   weeks: WeekResult[];
@@ -660,6 +662,7 @@ export function forecast(p: Profile, opts: { scope?: Scope; extra?: CashEvent[] 
     reserveToday,
     taxEarmarkToday,
     cardsOwedToday,
+    cashToday: operatingToday + coverToday - cardsOwedToday,
     reserveAccounts,
     events,
     weeks,

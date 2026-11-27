@@ -4,7 +4,7 @@
 export const GLOSSARY = {
   cashToday: {
     title: "Cash today",
-    body: "Checking plus any savings marked as a buffer. Investments, retirement accounts and credit cards aren't counted, because you can't (or shouldn't) spend them this week.",
+    body: "Checking plus savings, minus what you owe on cards you pay in full (already spent). Tax savings isn't counted: it's set aside for the IRS. Investments, retirement accounts and loans aren't counted, because you can't (or shouldn't) spend them this week.",
   },
   runway: {
     title: "Cash Runway",
@@ -101,6 +101,10 @@ export const GLOSSARY = {
   cardsOwed: {
     title: "Owed on cards",
     body: "What you owe on cards you pay in full. It's already spent, so it isn't counted in your Cash Runway, and the forecast pays it out of checking on the due date. A payment you've already made is taken off, even before the card shows it.",
+  },
+  checklistHelp: {
+    title: "The Checklist",
+    body: "Payday Plan splits you accepted. Waiting for payment: the money hasn't arrived. Ready to move: it landed, so make the moves at your bank and tick them off (or skip one; the money stays in checking). Until you do, the forecast assumes you make them tomorrow. Runway never moves money itself.",
   },
   forecastHelp: {
     title: "Reading the Cash Forecast",

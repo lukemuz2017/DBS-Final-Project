@@ -45,7 +45,6 @@ function TaxBody({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: () => voi
         </span>
         <span className="shrink-0 font-bold">{gap > 0 ? `${usd(gap)} to go` : "Covered"}</span>
       </div>
-      <p className="mt-2 text-xs text-muted">Covers income from {p.tax.periodLabel}. <InfoTip term="estimatedTax">What is this?</InfoTip></p>
     </div>
   );
 }
@@ -76,7 +75,6 @@ function PaymentTabs({ splits, i, setI }: { splits: WindfallSplit[]; i: number; 
     <div role="tablist" aria-label="Upcoming payments" className="flex flex-wrap gap-1">
       {splits.map((s, k) => (
         <button key={s.event.id} type="button" role="tab" aria-selected={k === i} onClick={() => setI(k)} className={`rounded-lg px-2.5 py-1 text-xs font-bold ${k === i ? "bg-accent text-white" : "bg-[#f1ece4] text-muted hover:text-ink"}`}>
-          {s.accepted && <span aria-label="Accepted">✓ </span>}
           {fmtDate(s.receipt?.date ?? s.event.date.base)} · {usd(s.receipt?.amountCents ?? s.amountCents)}
         </button>
       ))}
@@ -143,7 +141,7 @@ function SplitFoot({ rules, onEditRules, custom }: { rules: ResolvedRules; onEdi
   );
 }
 
-export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, update, selectedKey, onSelectKey }: {
+export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, update, selectedKey, onSelectKey, onOpenChecklist }: {
   p: Profile;
   f: Forecast;
   onEditTax: () => void;
@@ -154,8 +152,13 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
   /** The payment tab to show (the reminder's Review picks it). */
   selectedKey?: string | null;
   onSelectKey?: (key: string | null) => void;
+  /** Accepted splits live in the Checklist tab. */
+  onOpenChecklist?: (key?: string) => void;
 }) {
-  const splits = windfallSplits(p);
+  // Only payments still to decide: an accepted split moves to the Checklist.
+  const all = windfallSplits(p);
+  const splits = all.filter((s) => !s.accepted);
+  const [justAccepted, setJustAccepted] = useState<{ key: string; name: string } | null>(null);
   const { rules } = paydayPlan(p);
   // Remember the payment, not its position: tabs re-sort when a payment lands.
   const [ownKey, setOwnKey] = useState<string | undefined>(undefined);
@@ -164,18 +167,34 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
   const setI = (k: number) => {
     setOwnKey(splits[k]?.key);
     onSelectKey?.(null);
+    setJustAccepted(null);
   };
   const w = splits[Math.min(i, splits.length - 1)];
   return (
     <div className="space-y-5">
-      {w && (
+      {(w || all.length > 0) && (
         <div id="payday-plan" className="scroll-mt-20">
-          <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={<PaymentTabs splits={splits} i={Math.min(i, splits.length - 1)} setI={setI} />}>
-            <SplitBar w={w} />
-            {!w.receipt && <div className="mt-2"><StatusLine item={paymentStatus(p, w.key)} /></div>}
-            {update && <PaydayControls key={w.key} p={p} w={w} update={update} streamName={w.event.sourceName ?? w.event.label} />}
-            {w.shortfall && <p className="mt-2 rounded-lg bg-tight-soft px-3 py-1.5 text-xs font-bold text-tight">{w.note}</p>}
-            <SplitFoot rules={rules} onEditRules={onEditRules} custom={isCustomSplit(p)} />
+          <Card title={<InfoTip term="windfall">Payday Plan</InfoTip>} action={w && <PaymentTabs splits={splits} i={Math.min(i, splits.length - 1)} setI={setI} />}>
+            {justAccepted && (
+              <p className="mb-3 rounded-lg bg-accent-soft px-3 py-1.5 text-sm">
+                <strong>{justAccepted.name}</strong> accepted. It&apos;s in your Checklist.{" "}
+                {onOpenChecklist && <button type="button" onClick={() => onOpenChecklist(justAccepted.key)} className="font-bold text-accent-strong hover:underline">Open</button>}
+              </p>
+            )}
+            {w ? (
+              <>
+                <SplitBar w={w} />
+                {!w.receipt && <div className="mt-2"><StatusLine item={paymentStatus(p, w.key)} /></div>}
+                {update && <PaydayControls key={w.key} p={p} w={w} update={update} streamName={w.event.sourceName ?? w.event.label} onAccepted={(key) => setJustAccepted({ key, name: w.event.sourceName ?? w.event.label })} />}
+                {w.shortfall && <p className="mt-2 rounded-lg bg-tight-soft px-3 py-1.5 text-xs font-bold text-tight">{w.note}</p>}
+                <SplitFoot rules={rules} onEditRules={onEditRules} custom={isCustomSplit(p)} />
+              </>
+            ) : (
+              <p className="text-sm text-muted">
+                Every upcoming payment is split.{" "}
+                {onOpenChecklist && <button type="button" onClick={() => onOpenChecklist()} className="font-bold text-accent-strong hover:underline">Open the Checklist</button>}
+              </p>
+            )}
           </Card>
         </div>
       )}

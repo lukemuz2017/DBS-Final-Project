@@ -211,6 +211,8 @@ export interface PaydayDecision {
   receipt?: PaydayReceipt;
   /** Transfers the user ticked off: leg kind → date. (Transfers seen in bank data are derived.) */
   done: Partial<Record<PaydayLegKind, string>>;
+  /** Moves the user chose not to make: leg kind → date. The money stays where it landed. */
+  skipped?: Partial<Record<PaydayLegKind, string>>;
 }
 
 export type SavingsStyle = "safe" | "balanced" | "push";

@@ -29,7 +29,8 @@ type Section = "profile" | "rules" | "accounts" | "income" | "bills" | "plans" |
 export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chrome }) {
   const { profile: p, update } = store;
   const { edit, drawerNode } = useEditor(p, update, store.bank);
-  const [section, setSection] = useState<Section | null>(null);
+  // Opens on Profile & settings; the menu on the left picks the rest.
+  const [section, setSection] = useState<Section>("profile");
 
   const stale = p.accounts.filter((a) => daysBetween(a.balanceAsOf.slice(0, 10), p.today) >= 3).length;
   const menu: { id: Section; label: string; icon: ReactNode; alert?: boolean }[] = [
@@ -68,23 +69,7 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
   ];
 
   let content: ReactNode;
-  if (section === null) {
-    content = (
-      <Card title="What the forecast is built from" subtitle="Pick a category to see and change it">
-        <ol className="space-y-3 text-sm">
-          <li><strong>Bank accounts</strong> give today&apos;s balances: where every forecast starts.</li>
-          <li><strong>Income sources</strong> add money in, each with its own timing and certainty.</li>
-          <li><strong>Recurring bills</strong> and <strong>one-off plans</strong> take money out.</li>
-          <li><strong>Profile & settings</strong> decide how cautious the range is, your runway target, and whether estimated tax is tracked.</li>
-        </ol>
-        {stale > 0 && (
-          <button type="button" onClick={() => pick("accounts")} className="mt-4 w-full rounded-xl bg-tight-soft px-3 py-2 text-left text-sm text-tight ring-1 ring-sun hover:bg-sun-soft">
-            <strong>{stale} account{stale === 1 ? "" : "s"} out of date.</strong> The forecast may be off until {stale === 1 ? "it reconnects" : "they reconnect"}. Review accounts →
-          </button>
-        )}
-      </Card>
-    );
-  } else if (section === "profile") {
+  if (section === "profile") {
     content = (
       <Card title="Profile & settings" subtitle="Who the forecast is for, and how cautious it should be" action={<SmallButton onClick={() => edit({ kind: "profile" })}><PencilIcon /> Edit</SmallButton>}>
         <dl className="divide-y divide-line text-sm">

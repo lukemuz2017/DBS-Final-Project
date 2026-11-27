@@ -5,7 +5,8 @@ import { GoalsPanel, WeekDetail, WeekStrip } from "@/components/forecastPanels";
 import { RefundPlanCard, RetirementCard } from "@/components/planCards";
 import { FreelanceSection } from "@/components/freelanceSection";
 import { PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
-import { overdueSteps } from "@/lib/engine/actuals";
+import { ChecklistTab } from "@/components/checklistTab";
+import { checklistGroups, decisionFor } from "@/lib/engine/actuals";
 import { flaggedRuns, runForWeek, SuggestionsButton, WeekTip } from "@/components/suggestions";
 import { ForecastChart } from "@/components/ForecastChart";
 import { AppHeader, type Chrome } from "@/components/AppHeader";
@@ -37,16 +38,30 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
   // Same forecast with savings counted in; transfers between the two cancel out.
   const fCash = useMemo(() => forecastWithPlan(p, { scope: "cash" }), [p]);
   const { edit, drawerNode } = useEditor(p, update, store.bank);
-  const [view, setView] = useState<"forecast" | "goals">("forecast");
+  const [view, setView] = useState<"forecast" | "goals" | "checklist">("forecast");
   const [week, setWeek] = useState<number | null>(null);
   const [display, setDisplay] = useState<"chart" | "table">("chart");
   const [scope, setScope] = useState<"checking" | "cash">("checking");
   // The Payday Plan tab the reminder's Review opens.
   const [paydayKey, setPaydayKey] = useState<string | null>(null);
-  const movesWaiting = p.profileType === "freelance" && overdueSteps(p).length > 0;
+  // The Checklist (freelancers: where accepted Payday Plan splits live) and the entry to show.
+  const hasChecklist = p.profileType === "freelance";
+  const [checkKey, setCheckKey] = useState<string | null>(null);
+  const movesToMake = hasChecklist ? checklistGroups(p).ready.reduce((s, e) => s + e.list.steps.filter((x) => x.status === "todo").length + (e.list.paused ? 1 : 0), 0) : 0;
+  const openChecklist = (key?: string) => {
+    setView("checklist");
+    setCheckKey(key ?? null);
+    requestAnimationFrame(() => document.getElementById(key ? `check-${key}` : "panel-checklist")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  // An accepted split is in the Checklist; one not decided yet is in the Payday Plan.
   const review = (key: string) => {
+    if (hasChecklist && decisionFor(p, key)) return openChecklist(key);
     setView("forecast");
     setPaydayKey(key);
+    requestAnimationFrame(() => document.getElementById("payday-plan")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const openPlan = () => {
+    setView("forecast");
     requestAnimationFrame(() => document.getElementById("payday-plan")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const fv = scope === "cash" ? fCash : f; // what the Cash Forecast panel shows
@@ -94,7 +109,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
               </div>
               <h1 className="mt-2 font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">{first}&apos;s next 12 weeks</h1>
             </div>
-            <HeroStats f={f} />
+            <HeroStats f={f} p={p} />
           </div>
         </div>
       </div>
@@ -102,12 +117,12 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
         {store.mode === "demo" && <TryItBar p={p} update={update} onLanded={review} />}
         <SurpriseAlert p={p} update={update} onSplit={review} />
-        {p.profileType === "freelance" && <PaydayReminder p={p} onReview={review} />}
+        {p.profileType === "freelance" && <PaydayReminder p={p} onReview={review} update={update} />}
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-center gap-2">
             <div role="tablist" aria-label="Dashboard view" className="inline-flex gap-1 rounded-xl bg-[#f1ece4] p-1">
-              {([["forecast", "Cash Forecast"], ["goals", "Goals"]] as const).map(([k, label]) => (
+              {([["forecast", "Cash Forecast"], ["goals", "Goals"], ...(hasChecklist ? [["checklist", "Checklist"] as const] : [])] as const).map(([k, label]) => (
                 <button
                   key={k}
                   type="button"
@@ -119,12 +134,16 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                   className={`rounded-lg px-4 py-1.5 font-display text-lg font-bold transition-colors ${view === k ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
                 >
                   {label}
-                  {k === "forecast" && movesWaiting && <span aria-label="Payday Plan moves waiting" className="ml-1.5 inline-block size-2 -translate-y-1 rounded-full" style={{ background: "var(--tight)" }} />}
+                  {k === "checklist" && movesToMake > 0 && (
+                    <span aria-label={`${movesToMake} to do`} className="tabular ml-1.5 inline-grid min-w-5 -translate-y-0.5 place-items-center rounded-full px-1 font-sans text-xs font-extrabold text-white" style={{ background: "var(--tight)" }}>
+                      {movesToMake}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
-              <InfoTip term={view === "forecast" ? "forecastHelp" : "goalsHelp"} underline={false}>
-                <span aria-label={view === "forecast" ? "How to read the Cash Forecast" : "How to read Goals"} className="grid size-6 place-items-center rounded-full text-muted ring-1 ring-line hover:bg-accent-soft hover:text-accent-strong">
+              <InfoTip term={view === "forecast" ? "forecastHelp" : view === "goals" ? "goalsHelp" : "checklistHelp"} underline={false}>
+                <span aria-label={view === "forecast" ? "How to read the Cash Forecast" : view === "goals" ? "How to read Goals" : "How the Checklist works"} className="grid size-6 place-items-center rounded-full text-muted ring-1 ring-line hover:bg-accent-soft hover:text-accent-strong">
                   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M7 6.2v3.6M7 4.1v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                 </span>
               </InfoTip>
@@ -196,6 +215,10 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                 </div>
               )}
             </div>
+          ) : view === "checklist" ? (
+            <div role="tabpanel" id="panel-checklist" aria-labelledby="tab-checklist" className="scroll-mt-24">
+              <ChecklistTab p={p} update={update} focusKey={checkKey} onOpenPlan={openPlan} />
+            </div>
           ) : (
             <div role="tabpanel" id="panel-goals" aria-labelledby="tab-goals">
               <div className="space-y-8">
@@ -220,7 +243,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         {/* Dashboard = forecast and what to do about it. Accounts, income sources and the
             full bill list live on the Setup page. */}
         {view === "forecast" && p.profileType === "freelance" && (
-          <FreelanceSection p={p} f={f} update={update} selectedKey={paydayKey} onSelectKey={setPaydayKey} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
+          <FreelanceSection p={p} f={f} update={update} selectedKey={paydayKey} onSelectKey={setPaydayKey} onOpenChecklist={openChecklist} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
         )}
         {view === "forecast" && p.profileType === "student" && (
           <div className="grid items-start gap-5 md:grid-cols-2">

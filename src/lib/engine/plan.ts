@@ -282,7 +282,23 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
   const accepted = acceptedUpcoming(p);
   // Landed payments use the user's accepted split if there is one; its moves are the
   // checklist's pending moves (added below), so they aren't planned a second time.
-  const decided = (e: CashEvent) => (e.paymentKey ? (landedIds.has(e.id) ? decisionFor(p, e.paymentKey) : accepted.get(e.paymentKey)) : undefined);
+  // A landed split's skipped moves were never made: that money stayed in checking ("keep"),
+  // so it doesn't count as buffer, retirement or goal money already set aside.
+  const withoutSkipped = (d: PaydayDecision): PaydayDecision => {
+    const sk = d.skipped ?? {};
+    const isSkipped = (l: PaydayDecision["legs"][number]) => Boolean(sk[l.kind]) && l.kind !== "keep" && l.kind !== "spend";
+    const stayed = d.legs.filter(isSkipped).reduce((s, l) => s + l.amountCents, 0);
+    if (stayed === 0) return d;
+    const legs = d.legs.filter((l) => !isSkipped(l));
+    const keep = legs.find((l) => l.kind === "keep");
+    return { ...d, legs: keep ? legs.map((l) => (l === keep ? { ...l, amountCents: l.amountCents + stayed } : l)) : [...legs, { kind: "keep", amountCents: stayed, toAccountId: operatingAccount(p)?.id }] };
+  };
+  const decided = (e: CashEvent) => {
+    if (!e.paymentKey) return undefined;
+    if (!landedIds.has(e.id)) return accepted.get(e.paymentKey);
+    const d = decisionFor(p, e.paymentKey);
+    return d && withoutSkipped(d);
+  };
   const movesPlannedElsewhere = (e: CashEvent) => landedIds.has(e.id) && Boolean(e.paymentKey && decisionFor(p, e.paymentKey));
   const legOf = (d: PaydayDecision, k: PaydayLegKind) => d.legs.find((l) => l.kind === k);
   // Payments that already landed, with moves still to make: assumed tomorrow.
@@ -317,7 +333,8 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     const retirement = legOf(d, "retirement")?.amountCents ?? 0;
     const asked = legOf(d, "goals")?.amountCents ?? 0;
     // Landed: what its checklist moves (capped there, oldest payment first).
-    const toGoals = landedIds.has(e.id) ? checklist(p, d).goalsCents ?? asked : Math.min(asked, goalRoom);
+    const stored = landedIds.has(e.id) ? decisionFor(p, e.paymentKey!) : undefined;
+    const toGoals = stored ? checklist(p, stored).goalsCents ?? asked : Math.min(asked, goalRoom);
     goalsCapped.set(e.id, toGoals);
     bufferGap -= buffer;
     retirementRoom -= retirement;
