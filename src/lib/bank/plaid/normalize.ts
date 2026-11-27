@@ -46,7 +46,8 @@ export function normalizeAccount(a: Plaid.AccountBase, opts: { institution: stri
     mask: a.mask ?? "",
     type: kind.type,
     tier: kind.tier,
-    balanceCents: owed ? -Math.abs(toCents(current)) : toCents(current),
+    // Plaid: what you owe is positive; a credit (overpaid card) is negative. Runway: owed is negative.
+    balanceCents: owed ? -toCents(current) : toCents(current),
     balanceAsOf: a.balances.last_updated_datetime ?? opts.asOf,
     ...(kind.type === "credit_card" ? { paysInFull: true } : {}),
   };

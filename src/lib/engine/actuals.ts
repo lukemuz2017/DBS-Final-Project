@@ -10,6 +10,7 @@
 // No imports from forecast.ts at runtime: forecast.ts and plan.ts call into this module.
 
 import { addDays, daysBetween } from "../format";
+import { estimatedTaxPeriod } from "./taxPeriods";
 import type { Account, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, Transaction } from "../types";
 
 export const paymentKey = (streamId: string, expectedDate: string) => `${streamId}@${expectedDate}`;
@@ -69,7 +70,11 @@ export function namesMatch(description: string, streamName: string): boolean {
 }
 
 export function expectedItems(p: Profile): ExpectedItem[] {
-  const from = addDays(p.today, -LOOKBACK_DAYS);
+  // 60 days back, or to the start of the current tax period if that's earlier: payments
+  // received this period must stay in this period's estimated tax.
+  const lookback = addDays(p.today, -LOOKBACK_DAYS);
+  const periodStart = p.tax ? estimatedTaxPeriod(p.tax.periodEnd).periodStart : lookback;
+  const from = periodStart < lookback ? periodStart : lookback;
   return p.incomeStreams.flatMap((s) =>
     s.payments
       .filter((pay) => (pay.latestDate ?? pay.expectedDate) >= from)
@@ -221,13 +226,38 @@ export function legDestination(p: Profile, leg: PaydayDecision["legs"][number]):
   return leg.kind === "keep" || leg.kind === "spend" ? operatingAccount(p)?.id : leg.toAccountId;
 }
 
+const checklistCache = new WeakMap<Profile, Map<string, { d: PaydayDecision; c: Checklist }>>();
+
+/**
+ * Every checklist at once, sharing one set of bank transfers: a transfer can tick off one
+ * step of one payment, never two (oldest payment first).
+ */
+function allChecklists(p: Profile) {
+  let m = checklistCache.get(p);
+  if (!m) {
+    m = new Map();
+    const used = new Set<string>();
+    const items = new Map(incoming(p).items.map((i) => [i.key, i]));
+    const date = (d: PaydayDecision) => items.get(d.key)?.receipt?.date ?? d.receipt?.date ?? "9999";
+    for (const d of [...effectiveDecisions(p)].sort((a, b) => (date(a) < date(b) ? -1 : date(a) > date(b) ? 1 : a.key < b.key ? -1 : 1))) {
+      m.set(d.key, { d, c: buildChecklist(p, d, used) });
+    }
+    checklistCache.set(p, m);
+  }
+  return m;
+}
+
 export function checklist(p: Profile, d: PaydayDecision): Checklist {
+  const known = allChecklists(p).get(d.key);
+  return known && known.d === d ? known.c : buildChecklist(p, d, new Set());
+}
+
+function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>): Checklist {
   const item = incoming(p).items.find((i) => i.key === d.key);
   const receipt = item?.receipt ?? d.receipt;
   const landsIn = receipt?.accountId ?? operatingAccount(p)?.id ?? "";
   // Live bank connections only: the demo's "via Plaid Sandbox" accounts are a snapshot.
   const synced = new Set(p.accounts.filter((a) => a.connectionId).map((a) => a.id));
-  const used = new Set<string>();
   const steps: ChecklistStep[] = [];
   for (const leg of d.legs) {
     const to = legDestination(p, leg);

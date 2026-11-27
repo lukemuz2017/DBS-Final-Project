@@ -385,12 +385,27 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     }
     const to = destinations(d);
     if (!d && !movesPlannedElsewhere(e)) {
-      moves.push(...movesFor(e, to, got.buffer, got.retirement, got.goals));
+      const landedIn = landedIds.has(e.id) ? landedItems.find((i) => i.key === e.paymentKey)?.receipt?.accountId : undefined;
+      if (landedIn && landedIn !== operatingAccount(p)?.id) {
+        // The money landed outside checking (savings): its moves leave that account, not
+        // checking. Only the part that touches checking shows in the forecast.
+        const tomorrowISO = addDays(p.today, 1);
+        for (const [kind, cents, dest] of [["buffer", got.buffer, to.buffer], ["retirement", got.retirement, to.retirement], ["goals", got.goals, to.goals]] as const) {
+          if (cents <= 0 || !dest || dest === landedIn) continue;
+          const ev = pendingMoveEvent(p, { key: e.paymentKey!, kind, amountCents: cents, fromAccountId: landedIn, toAccountId: dest }, tomorrowISO);
+          if (ev) moves.push({ ...ev, id: `plan-${kind}-${e.id}` });
+        }
+      } else {
+        moves.push(...movesFor(e, to, got.buffer, got.retirement, got.goals));
+      }
       // Tax moved down the order and the payment ran out first: the forecast set aside the
-      // usual %, so put back what this split didn't set aside (it stays in checking).
-      const usualTax = round10((amount * p.tax!.setAsidePct) / 100);
-      if (got.tax < usualTax) {
-        moves.push({ ...move(e, "tax-short", `Less set aside for tax (your order) → ${accountName(p, operatingAccount(p)?.id) ?? "checking"}`, -(usualTax - got.tax), p.tax!.reserveAccountId, true) });
+      // usual % in each case, so put back what this split didn't set aside (it stays in
+      // checking). Worked out per case like the forecast's set-aside, never more than went in.
+      const setAside = (c: "low" | "base" | "high") => Math.round((e.amount[c] * p.tax!.setAsidePct) / 100 / 1000) * 1000;
+      const back = (c: "low" | "base" | "high") => Math.max(0, setAside(c) - got.tax);
+      if (back("base") > 0 || back("low") > 0 || back("high") > 0) {
+        const m = move(e, "tax-short", `Less set aside for tax (your order) → ${accountName(p, operatingAccount(p)?.id) ?? "checking"}`, 0, p.tax!.reserveAccountId, true);
+        moves.push({ ...m, amount: { low: back("low"), base: back("base"), high: back("high") } });
       }
     }
     return { e, d, amount, tax: got.tax, buffer: got.buffer, retirement: got.retirement, toGoals: got.goals, inlineSpend: got.spend, bills: got.bills, left, to, lowDate: r.lowDate, shortfall };

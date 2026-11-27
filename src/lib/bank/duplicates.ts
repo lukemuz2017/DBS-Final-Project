@@ -80,6 +80,12 @@ export function replaceTyped(p: Profile, d: Duplicate): Profile {
     goals: p.goals.map((g) => ({ ...g, accountId: swap(g.accountId) })),
     retirement: p.retirement ? { ...p.retirement, accountId: swap(p.retirement.accountId) } : p.retirement,
     recurringBills: p.recurringBills.map((b) => ({ ...b, toAccountId: swap(b.toAccountId) })),
+    // Accepted Payday Plan splits: where each step goes, and where the money landed.
+    paydays: p.paydays?.map((d) => ({
+      ...d,
+      legs: d.legs.map((l) => (l.toAccountId ? { ...l, toAccountId: swap(l.toAccountId) } : l)),
+      receipt: d.receipt ? { ...d.receipt, accountId: swap(d.receipt.accountId)! } : d.receipt,
+    })),
   };
 }
 
@@ -94,5 +100,7 @@ export function forgetAccounts(p: Profile, ids: Set<string>): Profile {
     goals: p.goals.map((g) => ({ ...g, accountId: keep(g.accountId) })),
     tax: p.tax ? { ...p.tax, reserveAccountId: keep(p.tax.reserveAccountId) } : p.tax,
     retirement: p.retirement ? { ...p.retirement, accountId: keep(p.retirement.accountId) } : p.retirement,
+    // Accepted splits stop sending money to an account that's gone.
+    paydays: p.paydays?.map((d) => ({ ...d, legs: d.legs.map((l) => (l.toAccountId && ids.has(l.toAccountId) ? { ...l, toAccountId: undefined } : l)) })),
   };
 }
