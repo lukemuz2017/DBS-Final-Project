@@ -2,7 +2,9 @@
 
 import type { Forecast } from "@/lib/engine/forecast";
 import { daysBetween, fmtDate, fmtDay, usd } from "@/lib/format";
-import type { Profile } from "@/lib/types";
+import { paymentKey, receivedKeys } from "@/lib/engine/actuals";
+import { cardsOwed } from "@/lib/engine/cards";
+import type { IncomeStream, Profile } from "@/lib/types";
 import { useState, type ReactNode } from "react";
 import { PencilIcon, PlusIcon, SmallButton } from "./edit/fields";
 import { InfoTip } from "./InfoTip";
@@ -15,7 +17,7 @@ import { Card, Chip, Meter } from "./ui";
 // Stat tiles
 
 /** Cash today and runway, side by side in one compact panel next to the headline. */
-export function HeroStats({ f }: { f: Forecast }) {
+export function HeroStats({ f, p }: { f: Forecast; p: Profile }) {
   // No bills or spending entered yet: runway is cash ÷ $0, so there's nothing to measure.
   const measured = f.runway.weeklyBurn > 0 && Number.isFinite(f.runway.weeks);
   const runwayWeeks = measured ? Math.floor(f.runway.weeks) : null;
@@ -24,11 +26,10 @@ export function HeroStats({ f }: { f: Forecast }) {
     <div className="card grid grid-cols-2 divide-x divide-line bg-surface/90">
       <div className="p-4">
         <div className="text-xs font-bold text-accent-strong"><InfoTip term="cashToday">Cash today</InfoTip></div>
-        <div className="tabular mt-1 text-2xl font-extrabold">{usd(f.operatingToday + f.reserveToday)}</div>
+        {/* Net of what's owed on cards paid in full: that money is already spent. */}
+        <div className="tabular mt-1 text-2xl font-extrabold">{usd(f.cashToday)}</div>
         <div className="mt-1 text-xs text-muted">
-          {usd(f.operatingToday)} checking · {usd(f.reserveToday - f.taxEarmarkToday)} savings
-          {f.taxEarmarkToday > 0 && <> · <InfoTip term="taxEarmark">{usd(f.taxEarmarkToday)} for taxes</InfoTip></>}
-          {f.cardsOwedToday > 0 && <> · <InfoTip term="cardsOwed">{usd(f.cardsOwedToday)} owed on cards</InfoTip></>}
+          <InfoTip tip={{ title: "Cash today", body: <CashBreakdown f={f} p={p} /> }}>Breakdown</InfoTip>
         </div>
       </div>
       <div className="p-4">
@@ -40,6 +41,40 @@ export function HeroStats({ f }: { f: Forecast }) {
         <div className="mt-1 text-xs text-muted">{measured ? <InfoTip term="burn">At {usd(f.runway.weeklyBurn)}/week</InfoTip> : "Add bills to measure it"}</div>
       </div>
     </div>
+  );
+}
+
+/** Each account behind Cash today, what's owed on cards, and the total. */
+function CashBreakdown({ f, p }: { f: Forecast; p: Profile }) {
+  const taxId = p.tax?.reserveAccountId;
+  const tax = p.accounts.find((a) => a.id === taxId);
+  const rows: { label: string; cents: number; note?: string }[] = [
+    ...p.accounts.filter((a) => a.tier === "operating").map((a) => ({ label: `${a.institution} ${a.name}`, cents: a.balanceCents })),
+    ...p.accounts.filter((a) => a.tier === "reserve" && a.id !== taxId).map((a) => ({ label: `${a.institution} ${a.name}`, cents: a.balanceCents })),
+    ...cardsOwed(p).filter((c) => c.owedCents > 0).map((c) => ({ label: `${c.account.institution} ${c.account.name}`, cents: -c.owedCents, note: "owed" })),
+  ];
+  return (
+    <span className="block">
+      <span className="block divide-y divide-line">
+        {rows.map((r) => (
+          <span key={r.label} className="flex justify-between gap-4 py-1">
+            <span>{r.label}{r.note && <span className="text-muted"> ({r.note})</span>}</span>
+            <span className="tabular font-bold">{usd(r.cents)}</span>
+          </span>
+        ))}
+      </span>
+      <span className="mt-1 flex justify-between gap-4 border-t-[3px] border-double border-muted/60 pt-1 font-bold">
+        <span>Cash today</span>
+        <span className="tabular">{usd(f.cashToday)}</span>
+      </span>
+      {/* Set aside for estimated tax: it goes to the IRS, so it isn't cash to spend. */}
+      {tax && (
+        <span className="mt-2 flex justify-between gap-4 text-muted">
+          <span>{tax.institution} {tax.name} (not counted)</span>
+          <span className="tabular">{usd(tax.balanceCents)}</span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -64,15 +99,34 @@ export function IncomeCard({ p, onEdit, limit = true }: { p: Profile; onEdit?: (
               <span className="font-bold">{s.name}</span>
               <InfoTip term={CONF[s.confidence].term} underline={false}><Chip tone={CONF[s.confidence].tone}>{CONF[s.confidence].t}</Chip></InfoTip>
               {!s.taxWithheld && <InfoTip term="noTax" underline={false}><Chip tone="muted">No tax withheld</Chip></InfoTip>}
-              {onEdit && <span className="ml-auto"><SmallButton onClick={() => onEdit(s.id)} label={`Edit ${s.name}`}><PencilIcon /></SmallButton></span>}
+              <span className="ml-auto flex items-center gap-2">
+                <NextPayment p={p} s={s} />
+                {onEdit && <SmallButton onClick={() => onEdit(s.id)} label={`Edit ${s.name}`}><PencilIcon /></SmallButton>}
+              </span>
             </div>
-            <div className="mt-0.5 text-sm text-muted">{s.summary}</div>
-            {s.payDelayNote && <div className="mt-1 text-xs text-muted">{s.payDelayNote}</div>}
+            {/* One line under the name; the note is in the editor and on hover. */}
+            <div className="mt-0.5 text-sm text-muted" title={s.payDelayNote}>{s.summary}</div>
           </li>
         ))}
       </ul>
       {limit && <ExpandToggle total={p.incomeStreams.length} expanded={expanded} setExpanded={setExpanded} noun="source" />}
     </Card>
+  );
+}
+
+/** The next payment still expected from this source (not landed, not past its latest date), and how many more. */
+function NextPayment({ p, s }: { p: Profile; s: IncomeStream }) {
+  const received = receivedKeys(p);
+  const upcoming = s.payments
+    .filter((x) => !received.has(paymentKey(s.id, x.expectedDate)) && (x.latestDate ?? x.expectedDate) >= p.today)
+    .sort((a, b) => (a.expectedDate < b.expectedDate ? -1 : 1));
+  if (upcoming.length === 0) return null;
+  const [next, ...rest] = upcoming;
+  return (
+    <span className="tabular text-sm font-bold" title={upcoming.map((x) => `${fmtDate(x.expectedDate)}: ${usd(x.amountCents)}`).join(" · ")}>
+      {fmtDate(next.expectedDate)} · {usd(next.amountCents)}
+      {rest.length > 0 && <span className="font-normal text-muted"> +{rest.length} more</span>}
+    </span>
   );
 }
 
@@ -182,7 +236,7 @@ export function TaxCard({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: ()
   if (!p.tax || !f.tax) return null;
   const gap = f.tax.amount - f.tax.setAside;
   return (
-    <Card title={<InfoTip term="estimatedTax">Quarterly estimated tax</InfoTip>} subtitle={`Covers income from ${p.tax.periodLabel}`} action={onEdit && <SmallButton onClick={onEdit}><PencilIcon /> Settings</SmallButton>}>
+    <Card title={<InfoTip term="estimatedTax">Quarterly estimated tax</InfoTip>} action={onEdit && <SmallButton onClick={onEdit}><PencilIcon /> Settings</SmallButton>}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-xs font-bold text-muted">Due {fmtDay(f.tax.dueDate)}</div>

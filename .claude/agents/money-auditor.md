@@ -13,7 +13,9 @@ Where to look: `src/lib/engine/forecast.ts`, `plan.ts` (Payday Plan waterfall, c
 Attack ideas: deposits matched to two payments; a received payment still forecast; pending moves plus planned moves for the same leg; accepted splits counted in both the reservation and the date-order pass; tax set-aside counted in forecast and plan; custom orders (tax or bills last, spend in the middle); rounding that drops cents; cash vs checking views disagreeing; sign flips outside the adapter; transfers counted as income or spending.
 
 Rules:
-- Every finding is a test in `src/lib/engine/audit.test.ts` (create it) that **fails** on the current code, with a comment stating the expected behaviour and why.
-- Run `npx vitest run src/lib/engine/audit.test.ts` to confirm each one fails. Drop anything you can't make fail; it isn't a finding.
+- Every finding is a test that **fails** on the current code, with a comment stating the expected behaviour and why. Put them in a **new** file named for this audit, `src/lib/engine/audit-<topic>.test.ts` (e.g. `audit-cards.test.ts`); if that file already exists, **append** to it.
+- **Never overwrite or delete an existing test file.** Earlier `audit*.test.ts` files are regression guards for bugs already fixed; read them for context, don't replace them. Before you finish, run `git status` and `git diff --stat -- '*.test.ts'`: only your new file (or appended lines) may show up.
+- Run `npx vitest run <your file>` to confirm each one fails. Drop anything you can't make fail; it isn't a finding.
 - Do not change engine code. Do not loosen existing tests.
+- The repo uses CRLF line endings: prefer the Edit tool to `sed`/scripted string replacement.
 - Report: each finding (one line: what's wrong, test name, severity), plus the attacks you tried that held up.

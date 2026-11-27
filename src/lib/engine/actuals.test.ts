@@ -124,7 +124,7 @@ describe("the transfer checklist", () => {
 
   it("reminds about received payments with transfers still to do", () => {
     const p = profile({ transactions: landed, paydays: [decision()] });
-    expect(overdueSteps(p)).toEqual([{ key: KEY, label: "Halden Magazine", receipt: expect.objectContaining({ date: "2026-11-21" }), todo: 2, days: 3 }]);
+    expect(overdueSteps(p)).toEqual([{ key: KEY, label: "Halden Magazine", receipt: expect.objectContaining({ date: "2026-11-21" }), todo: 2, days: 3, level: "late" }]);
   });
 
   it("still assumes the tax set-aside for a payment that landed before any split was accepted", () => {

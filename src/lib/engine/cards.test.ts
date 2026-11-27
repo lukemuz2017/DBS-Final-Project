@@ -198,3 +198,15 @@ describe("cards in Cash Runway, counted once", () => {
     expect(forecast(r).cardsOwedToday).toBe(58_000);
   });
 });
+
+describe("Cash today", () => {
+  it("is checking and savings, minus tax savings and what's owed on cards paid in full", () => {
+    const accounts = [
+      ...base().accounts,
+      { id: "sav", institution: "Ally", name: "Savings", mask: "", type: "savings" as const, tier: "reserve" as const, balanceCents: 300_000, balanceAsOf: "2026-11-13T00:00:00Z" },
+      { id: "tax", institution: "Marcus", name: "Tax", mask: "", type: "savings" as const, tier: "reserve" as const, balanceCents: 480_000, balanceAsOf: "2026-11-13T00:00:00Z" },
+    ];
+    const p = base({ accounts, tax: { setAsidePct: 30, receivedThisPeriodCents: 0, periodLabel: "", periodEnd: "2026-12-31", dueDate: "2027-01-15", reserveAccountId: "tax", note: "" } });
+    expect(forecast(p).cashToday).toBe(500_000 + 300_000 - 88_000);
+  });
+});

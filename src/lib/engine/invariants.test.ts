@@ -11,9 +11,10 @@ import { describe, expect, it } from "vitest";
 import { ALL_DEMO_PROFILES } from "../demo";
 import { addDays } from "../format";
 import type { Account, Profile, SavingsStyle, Transaction } from "../types";
-import { receivedKeys } from "./actuals";
+import { acceptSplit, gotPaid, skipStep } from "../paydays";
+import { checklist, decisionFor, receivedKeys } from "./actuals";
 import { forecast, type CashEvent, type Forecast } from "./forecast";
-import { forecastWithPlan, paydayPlan } from "./plan";
+import { forecastWithPlan, paydayPlan, windfallSplits } from "./plan";
 import { everydaySpending } from "./spending";
 
 const STYLES: SavingsStyle[] = ["safe", "balanced", "push"];
@@ -25,6 +26,14 @@ const ORDERS: { name: string; policy: NonNullable<Profile["splitPolicy"]> }[] = 
 const PROFILES: { name: string; p: Profile }[] = [
   ...ALL_DEMO_PROFILES.flatMap((p) => STYLES.map((s) => ({ name: `${p.slug} / ${s}`, p: { ...p, rules: { ...p.rules, savingsStyle: s } } as Profile }))),
   ...ALL_DEMO_PROFILES.flatMap((p) => ORDERS.map((o) => ({ name: `${p.slug} / ${o.name}`, p: { ...p, splitPolicy: o.policy } as Profile }))),
+  // The Checklist: a split accepted, its payment landed today, and one of its moves skipped.
+  ...ALL_DEMO_PROFILES.flatMap((p) => {
+    const w = windfallSplits(p).find((x) => x.key && !x.receipt);
+    if (!w?.key) return [];
+    const landed = gotPaid(acceptSplit(p, w), w, w.amountCents, p.today, w.event.sourceName ?? w.event.label);
+    const first = checklist(landed, decisionFor(landed, w.key)!).steps.find((s) => s.kind !== "tax");
+    return [{ name: `${p.slug} / landed, one move skipped`, p: first ? skipStep(landed, w.key, first.kind, true) : landed }];
+  }),
 ];
 
 /** Base-case total of `events` that land after today and on or before `end`. */

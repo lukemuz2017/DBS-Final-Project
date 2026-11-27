@@ -103,8 +103,11 @@ export function gotPaid(p: Profile, w: WindfallSplit, amountCents: number, date:
 export function tickStep(p: Profile, key: string, kind: PaydayLegKind, on: boolean): Profile {
   const d = decisionFor(p, key);
   if (!d) return p;
-  const step = checklist(p, d).steps.find((s) => s.kind === kind);
-  if (!step || step.status === "seen") return p;
+  const list = checklist(p, d);
+  const step = list.steps.find((s) => s.kind === kind);
+  // Seen in the bank: nothing to tick. Skipped: un-skip it first. A different amount
+  // landed (paused): re-accept the split before moving any money.
+  if (!step || step.status === "seen" || step.status === "skipped" || (on && list.paused)) return p;
   const done = { ...d.done };
   if (on) done[kind] = p.today;
   else delete done[kind];
@@ -176,4 +179,51 @@ export function linkDeposit(p: Profile, transactionId: string, paymentKey: strin
   // One deposit per payment: drop any other link to the same payment.
   const rest = Object.fromEntries(Object.entries(p.depositLinks ?? {}).filter(([tx, key]) => tx !== transactionId && key !== paymentKey));
   return { ...p, depositLinks: { ...rest, [transactionId]: paymentKey } };
+}
+
+/**
+ * "I made all these moves": ticks every move still to do. On typed-in accounts the
+ * balances move (each step through tickStep, so a capped goals step moves its cap).
+ */
+export function tickAll(p: Profile, key: string): Profile {
+  const d = decisionFor(p, key);
+  if (!d) return p;
+  let next = p;
+  for (const s of checklist(p, d).steps.filter((x) => x.status === "todo")) next = tickStep(next, key, s.kind, true);
+  return next;
+}
+
+/**
+ * Don't make this move (or, with on = false, make it after all). The money stays where it
+ * landed and the forecast stops assuming the move. Only a move still to do (or ticked but
+ * not yet seen at the bank) can be skipped: one already made has to be unticked first.
+ */
+export function skipStep(p: Profile, key: string, kind: PaydayLegKind, on: boolean): Profile {
+  const d = decisionFor(p, key);
+  if (!d) return p;
+  const list = checklist(p, d);
+  const step = list.steps.find((s) => s.kind === kind);
+  // Nothing to skip before the money lands (un-accept the split instead).
+  if (!step || (on && !list.receipt)) return p;
+  const skipped = { ...d.skipped };
+  if (on) {
+    if (step.status !== "todo" && step.status !== "waiting") return p;
+    skipped[kind] = p.today;
+  } else {
+    if (step.status !== "skipped") return p;
+    delete skipped[kind];
+  }
+  // A skipped move isn't ticked.
+  const done = { ...d.done };
+  if (on) delete done[kind];
+  return upsertDecision(p, { ...d, done, skipped });
+}
+
+/** Skip every move still to do for this payment. */
+export function skipAll(p: Profile, key: string): Profile {
+  const d = decisionFor(p, key);
+  if (!d) return p;
+  let next = p;
+  for (const s of checklist(p, d).steps.filter((x) => x.status === "todo" || x.status === "waiting")) next = skipStep(next, key, s.kind, true);
+  return next;
 }

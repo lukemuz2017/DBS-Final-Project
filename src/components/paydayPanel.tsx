@@ -10,19 +10,19 @@ import { checklist, decisionFor, incoming, operatingAccount, overdueSteps, payme
 import type { SplitLeg, WindfallSplit } from "@/lib/engine/plan";
 import { centsToInput, parseDollars } from "@/lib/edit";
 import { addDays, fmtDate, usd } from "@/lib/format";
-import { acceptSplit, gotPaid, ignoreDeposit, linkDeposit, simulateDeposit, splitSurprise, tickStep, unacceptSplit } from "@/lib/paydays";
+import { acceptSplit, gotPaid, ignoreDeposit, linkDeposit, simulateDeposit, skipAll, skipStep, splitSurprise, tickAll, tickStep, unacceptSplit } from "@/lib/paydays";
 import type { PaydayLegKind, Profile } from "@/lib/types";
 import { MoneyInput } from "./edit/fields";
 import { Card, Chip } from "./ui";
 
-type Update = (fn: (p: Profile) => Profile) => void;
+export type Update = (fn: (p: Profile) => Profile) => void;
 
-const accountName = (p: Profile, id?: string) => {
+export const accountName = (p: Profile, id?: string) => {
   const a = p.accounts.find((x) => x.id === id);
   return a ? `${a.institution} ${a.name}`.trim() : "checking";
 };
 
-const LEG_LABEL: Record<PaydayLegKind, string> = {
+export const LEG_LABEL: Record<PaydayLegKind, string> = {
   tax: "Tax set-aside",
   keep: "Keep in checking",
   buffer: "Buffer",
@@ -34,7 +34,7 @@ const LEG_LABEL: Record<PaydayLegKind, string> = {
 const round10 = (c: number) => Math.round(c / 1000) * 1000;
 
 /** A starting point for re-accepting a different amount: tax at the usual %, the rest scaled, keep takes what's left. */
-function rescaled(p: Profile, from: SplitLeg[], fromBasis: number, to: number): SplitLeg[] {
+export function rescaled(p: Profile, from: SplitLeg[], fromBasis: number, to: number): SplitLeg[] {
   const pct = p.tax?.setAsidePct ?? 30;
   const scale = to / fromBasis;
   const legs = from.filter((l) => l.kind !== "keep").map((l) => ({ ...l, amountCents: l.kind === "tax" ? round10((to * pct) / 100) : Math.max(0, Math.floor((l.amountCents * scale) / 1000) * 1000) }));
@@ -46,7 +46,7 @@ function rescaled(p: Profile, from: SplitLeg[], fromBasis: number, to: number): 
 // ---------------------------------------------------------------------------
 // Accept / adjust
 
-export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: WindfallSplit; update: Update; streamName: string }) {
+export function PaydayControls({ p, w, update, streamName, onAccepted }: { p: Profile; w: WindfallSplit; update: Update; streamName: string; onAccepted?: (key: string) => void }) {
   const decision = w.key ? decisionFor(p, w.key) : undefined;
   const list = decision ? checklist(p, decision) : undefined;
   const [adjusting, setAdjusting] = useState<null | { basis: number; legs: SplitLeg[] }>(null);
@@ -62,6 +62,7 @@ export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: Wi
         onAccept={(legs) => {
           update((q) => acceptSplit(q, w, { legs, basisCents: adjusting.basis, adjusted: true }));
           setAdjusting(null);
+          if (!decision) onAccepted?.(w.key!);
         }}
       />
     );
@@ -81,7 +82,7 @@ export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: Wi
     <div className="mt-4 space-y-3 border-t border-line pt-3">
       {!decision ? (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => update((q) => acceptSplit(q, w))} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong">
+          <button type="button" onClick={() => { update((q) => acceptSplit(q, w)); onAccepted?.(w.key!); }} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong">
             Accept split
           </button>
           <button type="button" onClick={() => startAdjust()} className="rounded-lg px-3 py-1.5 text-sm font-bold text-accent-strong ring-1 ring-accent/40 hover:bg-accent-soft">
@@ -92,14 +93,15 @@ export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: Wi
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Chip tone="accent">{decision.adjusted ? "Adjusted and accepted" : "Accepted"}</Chip>
           <button type="button" onClick={() => startAdjust(list?.receipt?.amountCents ?? decision.basisCents)} className="text-xs font-bold text-accent-strong hover:underline">Edit amounts</button>
-          {!decision.receipt && Object.keys(decision.done).length === 0 && (
+          {/* Un-accepting only before the money lands: after that, skip moves instead. */}
+          {!decision.receipt && !list?.receipt && Object.keys(decision.done).length === 0 && (
             <button type="button" onClick={() => update((q) => unacceptSplit(q, w.key!))} className="text-xs font-bold text-muted hover:text-ink">Undo</button>
           )}
         </div>
       )}
 
       {decision && list && (
-        <Checklist p={p} steps={list.steps} landsIn={list.landsIn} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} />
+        <Checklist p={p} steps={list.steps} landsIn={list.landsIn} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} onSkip={(kind, on) => update((q) => skipStep(q, w.key!, kind, on))} onTickAll={() => update((q) => tickAll(q, w.key!))} />
       )}
 
       {!list?.receipt && !w.receipt && <GotPaid p={p} w={w} update={update} streamName={streamName} />}
@@ -107,7 +109,7 @@ export function PaydayControls({ p, w, update, streamName }: { p: Profile; w: Wi
   );
 }
 
-function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile; basis: number; legs: SplitLeg[]; onAccept: (legs: SplitLeg[]) => void; onCancel: () => void }) {
+export function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile; basis: number; legs: SplitLeg[]; onAccept: (legs: SplitLeg[]) => void; onCancel: () => void }) {
   const editable = legs.filter((l) => l.kind !== "keep");
   const [values, setValues] = useState<Record<string, string>>(Object.fromEntries(editable.map((l) => [l.kind, centsToInput(l.amountCents)])));
   const parsed = editable.map((l) => ({ ...l, amountCents: parseDollars(values[l.kind] ?? "0") }));
@@ -156,7 +158,7 @@ function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile; basis
 // ---------------------------------------------------------------------------
 // The checklist
 
-function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick }: {
+export function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick, onSkip, onTickAll }: {
   p: Profile;
   steps: ChecklistStep[];
   landsIn: string;
@@ -164,6 +166,10 @@ function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick }: 
   paused?: { receivedCents: number; basisCents: number };
   onReaccept: () => void;
   onTick: (kind: PaydayLegKind, on: boolean) => void;
+  /** Skip a move (or undo the skip). Shown only once the money has landed. */
+  onSkip?: (kind: PaydayLegKind, on: boolean) => void;
+  /** "I made all these moves". */
+  onTickAll?: () => void;
 }) {
   if (paused) {
     return (
@@ -175,35 +181,48 @@ function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick }: 
   }
   return (
     <div>
-      <div className="text-xs font-bold text-muted">
-        {received ? `Landed ${fmtDate(received.date)} in ${accountName(p, landsIn)}: ${usd(received.amountCents)}` : `When it lands in ${accountName(p, landsIn)}:`}
-      </div>
+      {/* Once it has landed, the entry's header says where and how much. */}
+      {!received && <div className="text-xs font-bold text-muted">When it lands in {accountName(p, landsIn)}:</div>}
       {steps.length === 0 ? (
         <p className="mt-1 text-sm">Nothing to move: it all stays in {accountName(p, landsIn)}.</p>
       ) : (
         <ul className="mt-1 space-y-1">
           {steps.map((s) => {
-            const checked = s.status !== "todo";
+            const skipped = s.status === "skipped";
+            const checked = s.status !== "todo" && !skipped;
             return (
-              <li key={s.kind}>
-                <label className={`flex items-center gap-2 text-sm ${received ? "cursor-pointer" : "cursor-default opacity-70"}`}>
+              <li key={s.kind} className="flex flex-wrap items-center gap-x-2">
+                <label className={`flex items-center gap-2 text-sm ${received && !skipped ? "cursor-pointer" : "cursor-default"} ${received ? "" : "opacity-70"}`}>
                   <input
                     type="checkbox"
                     className="size-4 accent-[var(--accent)]"
                     checked={checked}
-                    disabled={!received || s.status === "seen"}
+                    disabled={!received || s.status === "seen" || skipped}
                     onChange={(e) => onTick(s.kind, e.target.checked)}
                   />
-                  <span className={checked ? "text-muted line-through" : ""}>
+                  <span className={checked || skipped ? "text-muted line-through" : ""}>
                     Move <strong className="tabular">{usd(s.amountCents)}</strong> → {accountName(p, s.toAccountId)}
                   </span>
                   {s.status === "seen" && <Chip tone="accent">Seen in bank</Chip>}
                   {s.status === "waiting" && <Chip>Waiting for bank</Chip>}
                 </label>
+                {received && onSkip && s.status === "todo" && (
+                  <button type="button" onClick={() => onSkip(s.kind, true)} className="text-xs font-bold text-muted hover:text-ink">Skip</button>
+                )}
+                {skipped && onSkip && (
+                  <span className="text-xs text-muted">
+                    Skipped · <button type="button" onClick={() => onSkip(s.kind, false)} className="font-bold text-accent-strong hover:underline">Undo</button>
+                  </span>
+                )}
               </li>
             );
           })}
         </ul>
+      )}
+      {received && onTickAll && steps.filter((s) => s.status === "todo").length > 1 && (
+        <button type="button" onClick={onTickAll} className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong">
+          I made all these moves
+        </button>
       )}
     </div>
   );
@@ -212,7 +231,7 @@ function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick }: 
 // ---------------------------------------------------------------------------
 // I got paid (typed-in checking and the demo; a connected bank reports it itself)
 
-function GotPaid({ p, w, update, streamName }: { p: Profile; w: WindfallSplit; update: Update; streamName: string }) {
+export function GotPaid({ p, w, update, streamName }: { p: Profile; w: WindfallSplit; update: Update; streamName: string }) {
   const op = operatingAccount(p);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(centsToInput(w.amountCents));
@@ -271,20 +290,32 @@ export function StatusLine({ item }: { item?: IncomingItem }) {
 // ---------------------------------------------------------------------------
 // Reminder: money landed, transfers waiting
 
-export function PaydayReminder({ p, onReview }: { p: Profile; onReview: (key: string) => void }) {
+export function PaydayReminder({ p, onReview, update }: { p: Profile; onReview: (key: string) => void; update?: Update }) {
   const due = overdueSteps(p);
   if (due.length === 0) return null;
   const worst = due.reduce((a, b) => (b.days > a.days ? b : a));
-  const amber = worst.days >= 3;
+  const amber = worst.level !== "new";
+  // Accepted by the user (not just the implicit tax set-aside): it can be marked or skipped here.
+  // A paused one (a different amount landed) needs re-accepting first: Review only.
+  const mine = decisionFor(p, worst.key);
+  const own = Boolean(mine && !checklist(p, mine).paused);
+  const btn = "rounded-lg bg-surface px-3 py-1 text-xs font-bold ring-1 ring-line hover:bg-accent-soft";
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-sun" : "bg-accent-soft ring-accent/25"}`}>
       <span>
-        <strong>{worst.label}</strong> paid {usd(worst.receipt.amountCents)} on {fmtDate(worst.receipt.date)} · {worst.todo} move{worst.todo === 1 ? "" : "s"} to make
+        <strong>{worst.label}</strong> paid {usd(worst.receipt.amountCents)} on {fmtDate(worst.receipt.date)} · {worst.todo} move{worst.todo === 1 ? "" : "s"} {amber ? "still " : ""}to make
         {due.length > 1 && <span className="text-muted"> (and {due.length - 1} more payment{due.length > 2 ? "s" : ""})</span>}
+        {worst.level === "stale" && own && <span className="text-muted">. Did you make them?</span>}
       </span>
-      <button type="button" onClick={() => onReview(worst.key)} className="rounded-lg bg-surface px-3 py-1 text-xs font-bold text-accent-strong ring-1 ring-line hover:bg-accent-soft">
-        Review
-      </button>
+      <span className="flex flex-wrap gap-2">
+        {worst.level === "stale" && own && update && (
+          <>
+            <button type="button" onClick={() => update((q) => tickAll(q, worst.key))} className={`${btn} text-accent-strong`}>I made them all</button>
+            <button type="button" onClick={() => update((q) => skipAll(q, worst.key))} className={`${btn} text-muted hover:text-ink`}>Skip them</button>
+          </>
+        )}
+        <button type="button" onClick={() => onReview(worst.key)} className={`${btn} text-accent-strong`}>Review</button>
+      </span>
     </div>
   );
 }

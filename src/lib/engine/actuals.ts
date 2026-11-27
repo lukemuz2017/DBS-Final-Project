@@ -208,8 +208,9 @@ export interface ChecklistStep {
   /**
    * todo: still to do. waiting: ticked, but the bank (synced account) hasn't shown it yet.
    * done: ticked on typed-in accounts (balances were moved). seen: the bank shows it.
+   * skipped: the user chose not to make it; the money stays where it landed.
    */
-  status: "todo" | "waiting" | "done" | "seen";
+  status: "todo" | "waiting" | "done" | "seen" | "skipped";
   transactionId?: string;
 }
 
@@ -247,6 +248,19 @@ function allChecklists(p: Profile) {
     for (const d of [...effectiveDecisions(p)].sort((a, b) => (date(a) < date(b) ? -1 : date(a) > date(b) ? 1 : a.key < b.key ? -1 : 1))) {
       m.set(d.key, { d, c: buildChecklist(p, d, used, goalRoom) });
     }
+    // A skipped step the bank shows anyway (the user made it after all): matched only to
+    // transfers no step still to do claimed, so one transfer never counts twice.
+    for (const { c } of m.values()) {
+      if (!c.receipt) continue;
+      for (const s of c.steps.filter((x) => x.status === "skipped")) {
+        const seen = seenInBank(p, c.receipt, c.landsIn, s.toAccountId, s.amountCents, used);
+        if (seen) {
+          used.add(seen.id);
+          s.status = "seen";
+          s.transactionId = seen.id;
+        }
+      }
+    }
     checklistCache.set(p, m);
   }
   return m;
@@ -269,10 +283,13 @@ function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>, goalRo
     const to = legDestination(p, leg);
     // Already where it belongs (keep/spend landing in checking), or nowhere to send it.
     if (leg.amountCents <= 0 || !to || to === landsIn) continue;
-    const seen = receipt ? seenInBank(p, receipt, landsIn, to, leg.amountCents, used) : undefined;
+    // A skipped step looks at the bank only after every step still to do (allChecklists).
+    const isSkipped = Boolean(d.skipped?.[leg.kind]);
+    const seen = receipt && !isSkipped ? seenInBank(p, receipt, landsIn, to, leg.amountCents, used) : undefined;
     if (seen) used.add(seen.id);
     const ticked = d.done[leg.kind];
-    const status: ChecklistStep["status"] = seen ? "seen" : ticked ? (synced.has(landsIn) || synced.has(to) ? "waiting" : "done") : "todo";
+    // What the bank shows wins over a skip; a skip wins over a tick.
+    const status: ChecklistStep["status"] = seen ? "seen" : d.skipped?.[leg.kind] ? "skipped" : ticked ? (synced.has(landsIn) || synced.has(to) ? "waiting" : "done") : "todo";
     let amountCents = leg.amountCents;
     if (leg.kind === "goals") {
       // Still to arrive in the goal account: never more than the goals still need (what's
@@ -281,7 +298,8 @@ function buildChecklist(p: Profile, d: PaydayDecision, used: Set<string>, goalRo
         amountCents = Math.max(0, Math.min(amountCents, goalRoom.left));
         goalRoom.left -= amountCents;
       }
-      goalsCents = amountCents;
+      // Skipped: nothing goes to goals from this split (unless the bank shows it after all).
+      goalsCents = status === "skipped" ? 0 : amountCents;
       if (amountCents <= 0) continue;
     }
     steps.push({ kind: leg.kind, amountCents, fromAccountId: landsIn, toAccountId: to, status, transactionId: seen?.id });
@@ -353,12 +371,64 @@ export function acceptedUpcoming(p: Profile): Map<string, PaydayDecision> {
   return new Map((p.paydays ?? []).filter((d) => !keys.has(d.key)).map((d) => [d.key, d]));
 }
 
+/** How firmly to remind: new (just landed), late (3+ days), stale (7+ days: offer "made them" or "skip them"). */
+export const NUDGE_LATE_DAYS = 3;
+export const NUDGE_STALE_DAYS = 7;
+export type NudgeLevel = "new" | "late" | "stale";
+
 /** Days since a received payment landed with steps still to do (for the reminder). */
-export function overdueSteps(p: Profile): { key: string; label: string; receipt: PaydayReceipt; todo: number; days: number }[] {
+export function overdueSteps(p: Profile): { key: string; label: string; receipt: PaydayReceipt; todo: number; days: number; level: NudgeLevel }[] {
   const items = new Map(incoming(p).items.map((i) => [i.key, i]));
   return effectiveDecisions(p)
     .map((d) => ({ d, item: items.get(d.key) }))
     .filter((x) => x.item?.status === "received" && x.item.receipt)
-    .map(({ d, item }) => ({ key: d.key, label: item!.streamName, receipt: item!.receipt!, todo: checklist(p, d).steps.filter((s) => s.status === "todo").length, days: daysBetween(item!.receipt!.date, p.today) }))
+    .map(({ d, item }) => {
+      const days = daysBetween(item!.receipt!.date, p.today);
+      const level: NudgeLevel = days >= NUDGE_STALE_DAYS ? "stale" : days >= NUDGE_LATE_DAYS ? "late" : "new";
+      return { key: d.key, label: item!.streamName, receipt: item!.receipt!, todo: checklist(p, d).steps.filter((s) => s.status === "todo").length, days, level };
+    })
     .filter((x) => x.todo > 0);
+}
+
+// ---------------------------------------------------------------------------
+// The Checklist tab: accepted splits, grouped by what's left to do.
+
+export interface ChecklistEntry {
+  d: PaydayDecision;
+  item?: IncomingItem;
+  list: Checklist;
+}
+
+/** How long a finished payment stays under "Done". */
+export const DONE_DAYS = 30;
+
+/**
+ * The user's accepted splits (never the implicit tax-only ones), in three groups:
+ * ready: the money landed and something is left (a move to make, or a paused split);
+ * waiting: accepted, the money hasn't landed;
+ * done: landed and every move made, seen in the bank or skipped, in the last 30 days.
+ */
+export function checklistGroups(p: Profile): { ready: ChecklistEntry[]; waiting: ChecklistEntry[]; done: ChecklistEntry[] } {
+  const items = new Map(incoming(p).items.map((i) => [i.key, i]));
+  const received = receivedKeys(p);
+  const ready: ChecklistEntry[] = [];
+  const waiting: ChecklistEntry[] = [];
+  const done: ChecklistEntry[] = [];
+  for (const d of p.paydays ?? []) {
+    const item = items.get(d.key);
+    const list = checklist(p, d);
+    if (!received.has(d.key)) {
+      waiting.push({ d, item, list });
+      continue;
+    }
+    const open = Boolean(list.paused) || list.steps.some((s) => s.status === "todo" || s.status === "waiting");
+    if (open) ready.push({ d, item, list });
+    else if (list.receipt && list.receipt.date >= addDays(p.today, -DONE_DAYS)) done.push({ d, item, list });
+  }
+  const landed = (e: ChecklistEntry) => e.list.receipt?.date ?? "";
+  const expected = (e: ChecklistEntry) => e.item?.expectedDate ?? "";
+  ready.sort((a, b) => (landed(a) < landed(b) ? -1 : 1));
+  waiting.sort((a, b) => (expected(a) < expected(b) ? -1 : 1));
+  done.sort((a, b) => (landed(a) > landed(b) ? -1 : 1));
+  return { ready, waiting, done };
 }
