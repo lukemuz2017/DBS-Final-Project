@@ -468,7 +468,8 @@ function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan 
     const legs: SplitLeg[] = [
       { kind: "tax" as const, label: "Tax set-aside", account: accountName(p, taxTo), toAccountId: taxTo, amountCents: s.tax },
       { kind: "keep" as const, label: "Bills & everyday spending", account: accountName(p, checkingId), toAccountId: checkingId, amountCents: keep },
-      { kind: "buffer" as const, label: "Top up your buffer", account: accountName(p, s.to.buffer), toAccountId: s.to.buffer, amountCents: s.buffer },
+      // The buffer step only runs while Cash Runway is under its target: into an emergency fund, that's refilling it.
+      { kind: "buffer" as const, label: p.accounts.find((a) => a.id === s.to.buffer)?.purpose === "emergency" ? "Refill emergency fund" : "Top up your buffer", account: accountName(p, s.to.buffer), toAccountId: s.to.buffer, amountCents: s.buffer },
       { kind: "retirement" as const, label: "Retirement", account: accountName(p, s.to.retirement), toAccountId: s.to.retirement, amountCents: s.retirement },
       { kind: "goals" as const, label: goalLabel, account: accountName(p, s.to.goals), toAccountId: s.to.goals, amountCents: s.toGoals },
       { kind: "spend" as const, label: "Extra to spend", amountCents: spend },

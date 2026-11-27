@@ -1,6 +1,6 @@
 "use client";
 
-import type { Forecast, Status, WeekResult } from "@/lib/engine/forecast";
+import { forecast, type Forecast, type Status, type WeekResult } from "@/lib/engine/forecast";
 import { goalPace, type GoalPace } from "@/lib/engine/goals";
 import { fundedGoals, goalFunding, type GoalFunding } from "@/lib/engine/plan";
 import { daysBetween, fmtDate, fmtDay, fmtRange, toDate, usd } from "@/lib/format";
@@ -181,7 +181,12 @@ export function GoalsPanel({ p, onEdit }: { p: Profile; onEdit?: (id?: string) =
   // Linked goals take their saved and monthly amounts from the money that actually feeds them.
   const goals = fundedGoals(p);
   const funding = goalFunding(p);
-  const paces = goals.map((g) => goalPace(g, p.today)).sort((a, b) => (a.goal.targetDate < b.goal.targetDate ? -1 : 1));
+  // The emergency fund comes first (the Payday Plan funds it before other goals), then by target date.
+  const ef = (x: GoalPace) => (x.goal.kind === "emergency_fund" ? 0 : 1);
+  const paces = goals.map((g) => goalPace(g, p.today)).sort((a, b) => ef(a) - ef(b) || (a.goal.targetDate < b.goal.targetDate ? -1 : 1));
+  // Cash Runway under its target: the Payday Plan's buffer step is refilling the emergency fund.
+  const runway = forecast(p).runway;
+  const refillingNow = runway.weeklyBurn > 0 && runway.weeks < runway.target;
   const onTrack = paces.filter((x) => x.status === "on_track" || x.status === "reached").length;
   const monthly = goals.reduce((s, g) => s + g.monthlyContributionCents, 0);
   const extraNeeded = paces.reduce((s, x) => s + (x.status === "late" || x.status === "not_started" ? Math.max(0, x.neededMonthlyCents - x.goal.monthlyContributionCents) : 0), 0);
@@ -191,7 +196,7 @@ export function GoalsPanel({ p, onEdit }: { p: Profile; onEdit?: (id?: string) =
       <div className="flex flex-wrap items-center justify-between gap-3">
         <dl className="flex flex-wrap gap-2 text-sm">
           <div className="rounded-xl bg-accent-soft px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">On track</dt><dd className="font-extrabold">{onTrack} of {paces.length} goals</dd></div>
-          <div className="rounded-xl bg-[#f6f1e9] px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">Going to goals now</dt><dd className="tabular font-extrabold">{usd(monthly)}/mo</dd></div>
+          <div className="rounded-xl bg-[#f6f1e9] px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">Planned for goals</dt><dd className="tabular font-extrabold">{usd(monthly)}/mo</dd></div>
           {extraNeeded > 0 && <div className="rounded-xl bg-tight-soft px-3 py-2"><dt className="text-[11px] font-bold text-accent-strong">To get every goal on time</dt><dd className="tabular font-extrabold">+{usd(extraNeeded)}/mo</dd></div>}
         </dl>
         {onEdit && <SmallButton onClick={() => onEdit()}><PlusIcon /> Add goal</SmallButton>}
@@ -201,65 +206,87 @@ export function GoalsPanel({ p, onEdit }: { p: Profile; onEdit?: (id?: string) =
 
       <ul className="grid gap-3 md:grid-cols-2">
         {paces.map((x) => (
-          <GoalRow key={x.goal.id} x={x} today={p.today} onEdit={onEdit} source={funding.get(x.goal.id)!.source} account={p.accounts.find((a) => a.id === x.goal.accountId)} />
+          <GoalRow key={x.goal.id} x={x} today={p.today} onEdit={onEdit} source={funding.get(x.goal.id)!.source} account={p.accounts.find((a) => a.id === x.goal.accountId)} refilling={refillingNow && x.goal.kind === "emergency_fund" && x.status !== "reached"} />
         ))}
       </ul>
-      <p className="text-xs text-muted">Goals linked to a savings account use its balance and what actually flows in: Payday Plan moves or a recurring transfer. Other goals use the amounts you entered.</p>
     </div>
   );
 }
 
-const SOURCE: Record<GoalFunding["source"], string> = { payday: "from your Payday Plan", transfer: "by recurring transfer", you: "as you entered", none: "" };
+// What "Planned" is: a projection, not money already saved.
+const PLANNED = "Average per month of the Payday Plan moves into this account over the next 12 weeks (suggested and accepted), plus any recurring transfer into it. Assumes you follow the plan.";
+const SOURCE: Record<GoalFunding["source"], string> = { payday: PLANNED, transfer: PLANNED, you: "The monthly amount you entered.", none: "Nothing planned yet: the Payday Plan funds it once checking can spare the money." };
 
-function GoalRow({ x, today, onEdit, source, account }: { x: GoalPace; today: string; onEdit?: (id?: string) => void; source: GoalFunding["source"]; account?: Profile["accounts"][number] }) {
+function GoalRow({ x, today, onEdit, source, account, refilling }: { x: GoalPace; today: string; onEdit?: (id?: string) => void; source: GoalFunding["source"]; account?: Profile["accounts"][number]; refilling?: boolean }) {
   const g = x.goal;
   const v = VERDICT[x.status];
-  const verdict =
-    x.status === "reached"
-      ? "Done. You've saved the full amount."
-      : x.status === "not_started"
-        ? source === "none" && account
-          ? `Nothing going in yet: the Payday Plan funds it once checking can spare the money. ${usd(x.neededMonthlyCents)}/mo would get you there by ${fmtMonth(g.targetDate)}.`
-          : `Nothing going in yet. ${usd(x.neededMonthlyCents)}/mo would get you there by ${fmtMonth(g.targetDate)}.`
-        : x.status === "on_track"
-          ? `At ${usd(g.monthlyContributionCents)}/mo ${SOURCE[source]} you'll get there around ${fmtMonth(x.reachDate!)}${x.monthsLate! < 0 ? `, ${duration(-x.monthsLate!)} early` : ""}.`
-          : `At ${usd(g.monthlyContributionCents)}/mo ${SOURCE[source]} you'd get there around ${fmtMonth(x.reachDate!)}, ${duration(x.monthsLate!)} late. ${usd(x.neededMonthlyCents)}/mo would make ${fmtMonth(g.targetDate)}.`;
+  const late = x.status === "late" || x.status === "not_started";
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4">
+    <li className={`rounded-2xl border bg-surface p-4 ${refilling ? "border-sun" : "border-line"}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-bold">{g.name}</div>
-          <div className="tabular text-xs text-muted">{usd(g.savedCents)} of {usd(g.targetCents)} · target {fmtMonth(g.targetDate)}{account ? ` · ${account.institution} ${account.name}` : ""}</div>
+          {account && <div className="text-xs text-muted">{account.institution} {account.name}</div>}
         </div>
         <span className="flex shrink-0 items-center gap-1">
-          <InfoTip term={x.status === "late" ? "behindPace" : "onPace"} underline={false}><Chip tone={v.tone}>{v.label}</Chip></InfoTip>
+          {refilling ? (
+            <InfoTip term="refilling" underline={false}><Chip tone="tight">Refilling</Chip></InfoTip>
+          ) : (
+            <InfoTip term={x.status === "late" ? "behindPace" : "onPace"} underline={false}><Chip tone={v.tone}>{v.label}</Chip></InfoTip>
+          )}
           {onEdit && <SmallButton onClick={() => onEdit(g.id)} label={`Edit ${g.name}`}><PencilIcon /></SmallButton>}
         </span>
       </div>
-      <div className="mt-3"><Meter value={g.savedCents} max={g.targetCents} tone={x.status === "late" ? "tight" : "accent"} label={`${g.name}: saved so far`} /></div>
+      {/* Saved so far, with the numbers on the bar. */}
+      <div className="mt-3 flex items-baseline justify-between text-xs">
+        <span><strong className="tabular text-sm">{usd(g.savedCents)}</strong> <span className="text-muted">saved</span></span>
+        <span className="tabular text-muted">{usd(g.targetCents)}</span>
+      </div>
+      <div className="mt-1"><Meter value={g.savedCents} max={g.targetCents} tone={x.status === "late" ? "tight" : "accent"} label={`${g.name}: saved so far`} /></div>
       <PaceTimeline x={x} today={today} />
-      <p className="mt-2 text-sm">{verdict}</p>
+      {x.status !== "reached" && (
+        <dl className="mt-1 grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg bg-[#f6f1e9] px-3 py-1.5">
+            <dt className="text-muted"><InfoTip tip={{ title: "Planned", body: SOURCE[source] }}>Planned</InfoTip></dt>
+            <dd className="tabular text-sm font-extrabold">{usd(g.monthlyContributionCents)}/mo</dd>
+          </div>
+          <div className={`rounded-lg px-3 py-1.5 ${late ? "bg-tight-soft" : "bg-accent-soft"}`}>
+            <dt className="text-muted">Needed for {fmtMonth(g.targetDate)}</dt>
+            <dd className="tabular text-sm font-extrabold">{usd(x.neededMonthlyCents)}/mo</dd>
+          </div>
+        </dl>
+      )}
     </li>
   );
 }
 
-/** Today → target date, with a marker where the current pace actually lands. */
+/**
+ * Today → target date, and where the current pace lands. Target is labeled below the line,
+ * the pace above, so they never collide; the stretch past the target is shaded as late.
+ */
 function PaceTimeline({ x, today }: { x: GoalPace; today: string }) {
   const target = x.goal.targetDate;
   const reach = x.reachDate;
   const end = reach && reach > target ? reach : target;
   const span = Math.max(1, daysBetween(today, end));
-  const pos = (d: string) => `${Math.min(100, Math.max(0, (daysBetween(today, d) / span) * 100))}%`;
+  const at = (d: string) => Math.min(100, Math.max(0, (daysBetween(today, d) / span) * 100));
+  const pos = (d: string) => `${at(d)}%`;
   if (x.status === "reached") return null;
+  const late = reach && reach > target;
   return (
-    <div className="mt-8 pb-6" aria-hidden="true">
+    <div className="mt-7 pb-6" aria-label={`Target ${fmtMonth(target)}${reach ? `; at this pace ${fmtMonth(reach)}` : "; no pace yet"}`}>
       <div className="relative h-1.5 rounded-full bg-[#efe8dc]">
         <span className="absolute inset-y-0 left-0 rounded-full bg-band" style={{ width: pos(target) }} />
+        {late && <span className="absolute inset-y-0 rounded-full bg-[var(--tight)] opacity-40" style={{ left: pos(target), width: `${at(reach) - at(target)}%` }} />}
         <Marker left={pos(target)} label={`Target ${fmtMonth(target)}`} tone="ink" below />
-        {reach && <Marker left={pos(reach)} label={`At this pace ${fmtMonth(reach)}`} tone={x.status === "late" ? "tight" : "accent"} />}
+        {reach ? (
+          <Marker left={pos(reach)} label={`At this pace ${fmtMonth(reach)}${x.monthsLate ? ` · ${duration(Math.abs(x.monthsLate))} ${x.monthsLate > 0 ? "late" : "early"}` : ""}`} tone={late ? "tight" : "accent"} />
+        ) : (
+          <span className="absolute -top-6 right-0 whitespace-nowrap text-[10px] font-bold text-tight">Nothing going in yet</span>
+        )}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-muted"><span>Today</span>{end !== target && <span>{fmtMonth(end)}</span>}</div>
+      <div className="mt-1 text-[10px] text-muted">Today</div>
     </div>
   );
 }
@@ -269,7 +296,7 @@ function Marker({ left, label, tone, below }: { left: string; label: string; ton
   return (
     <span className="absolute top-1/2" style={{ left }}>
       <span className={`absolute -left-1.5 -top-1.5 size-3 rounded-full ring-2 ring-white ${dot}`} />
-      <span className={`absolute whitespace-nowrap text-[10px] font-bold text-muted ${below ? "top-2.5" : "-top-6"} ${left === "100%" ? "right-0" : "-translate-x-1/2"}`}>{label}</span>
+      <span className={`absolute whitespace-nowrap text-[10px] font-bold ${tone === "tight" ? "text-tight" : "text-muted"} ${below ? "top-2.5" : "-top-6"} ${parseFloat(left) > 80 ? "right-0" : parseFloat(left) < 20 ? "left-0" : "-translate-x-1/2"}`}>{label}</span>
     </span>
   );
 }

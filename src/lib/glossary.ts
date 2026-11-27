@@ -112,7 +112,7 @@ export const GLOSSARY = {
   },
   goalsHelp: {
     title: "Reading Goals",
-    body: "For each goal: will you reach it by your date at the monthly amount you're putting in now? If not, it shows when you would, and how much per month would get you there on time.",
+    body: "Each goal shows what's saved, a timeline from today to your target date with where your current pace lands (shaded when that's late), what's planned per month and what's needed to make the date. Planned is a projection: the Payday Plan's moves into the goal's account over the next 12 weeks (suggested and accepted) plus recurring transfers, so it assumes you follow the plan. Goals without their own account use the amounts you entered.",
   },
   whyPinches: {
     title: "Why it pinches",
@@ -150,6 +150,10 @@ export const GLOSSARY = {
     body: "A transfer between your own accounts that keeps checking above $0 in the low case. Runway never moves money itself; you make the transfer.",
   },
   onPace: { title: "On pace", body: "Saved so far plus your monthly amount reaches the target by the date you set." },
+  refilling: {
+    title: "Refilling",
+    body: "Your Cash Runway is under its target, so the Payday Plan puts money into your emergency fund before any other goal, until runway is back on target.",
+  },
   behindPace: { title: "Behind pace", body: "At your current monthly amount you'd miss the date. The note shows what it would take per month." },
 } as const;
 
