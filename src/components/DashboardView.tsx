@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { GoalsPanel, WeekDetail, WeekStrip } from "@/components/forecastPanels";
 import { RefundPlanCard, RetirementCard } from "@/components/planCards";
 import { FreelanceSection } from "@/components/freelanceSection";
-import { PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
+import { ApproveTransfers, PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
 import { ChecklistTab } from "@/components/checklistTab";
 import { SpendingCard } from "@/components/spendingCard";
 import { checklistGroups, decisionFor } from "@/lib/engine/actuals";
@@ -115,6 +115,8 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         </div>
       </div>
 
+      {/* Demo and sample preview: accepted splits become transfers to approve. */}
+      <ApproveTransfers.Provider value={store.mode !== "user"}>
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
         {store.mode === "demo" && <TryItBar p={p} update={update} onLanded={review} />}
         <SurpriseAlert p={p} update={update} onSplit={review} />
@@ -143,7 +145,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
                 </button>
               ))}
             </div>
-              <InfoTip term={view === "forecast" ? "forecastHelp" : view === "goals" ? "goalsHelp" : "checklistHelp"} underline={false}>
+              <InfoTip term={view === "forecast" ? "forecastHelp" : view === "goals" ? "goalsHelp" : store.mode !== "user" ? "checklistHelpDemo" : "checklistHelp"} underline={false}>
                 <span aria-label={view === "forecast" ? "How to read the Cash Forecast" : view === "goals" ? "How to read Goals" : "How the Checklist works"} className="grid size-6 place-items-center rounded-full text-muted ring-1 ring-line hover:bg-accent-soft hover:text-accent-strong">
                   <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M7 6.2v3.6M7 4.1v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                 </span>
@@ -258,6 +260,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         {view === "forecast" && p.profileType === "steady" && sideCard && <div className="grid items-start gap-5 md:grid-cols-2">{sideCard}</div>}
         {view === "forecast" && <SpendingCard p={p} setupHref={`${chrome.basePath}/setup${chrome.query ?? ""}`} />}
       </main>
+      </ApproveTransfers.Provider>
 
       <footer className="mx-auto w-full max-w-6xl px-4 pb-10 text-xs text-muted sm:px-6">
         Runway · Demo data: these people, accounts and numbers are invented. Edits stay in this browser. Educational project, not financial advice.

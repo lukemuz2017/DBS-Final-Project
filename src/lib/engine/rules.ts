@@ -58,7 +58,7 @@ export interface ResolvedRules {
   applied: SavingsStyle;
   pushPaused: boolean;
   /** When paused: the low-case low point that caused it (date), if any. */
-  pausedBy?: { reason: "runway" | "dip" | "necessities"; date?: string };
+  pausedBy?: { reason: "runway" | "dip"; date?: string };
   bufferPct: number;
   retirementPct: number;
   goalPace: number;

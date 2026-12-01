@@ -9,7 +9,7 @@ import { RetirementPanel } from "./retirementOutlook";
 import { Card } from "./ui";
 
 // Cards for lumpy income: retirement room, and a student's refund plan with the
-// borrowed-money check. (Pay yourself and payment splits live in freelanceSection.tsx.)
+// borrowed-money check. (Safe to spend and payment splits live in freelanceSection.tsx.)
 
 
 // ---------------------------------------------------------------------------

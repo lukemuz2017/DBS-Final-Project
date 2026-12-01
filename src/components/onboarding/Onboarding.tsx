@@ -8,7 +8,7 @@ import { Field, inputCls, MoneyInput, Segmented } from "@/components/edit/fields
 import { InstitutionInput } from "@/components/edit/InstitutionInput";
 import { PAY_TAXES } from "@/components/edit/forms";
 import { GapsList } from "@/components/gaps";
-import { centsToInput, newId, parseDollars, type RepeatCadence } from "@/lib/edit";
+import { newId, parseDollars, type RepeatCadence } from "@/lib/edit";
 import { addDays } from "@/lib/format";
 import { buildProfile, type AccountKind, type AccountUse, type DraftAccount, type DraftBill, type DraftLoan, type DraftPayment, type LoanKind, LOAN_LABEL, type OnboardingDraft } from "@/lib/onboarding";
 import { todayIn } from "@/lib/store/planData";
@@ -89,7 +89,6 @@ export function Onboarding() {
   const [cushion, setCushion] = useState<"0.5" | "1" | "2">("1");
   const [runwayTarget, setRunwayTarget] = useState("17");
   const [taxPct, setTaxPct] = useState("30");
-  const [minSpend, setMinSpend] = useState("");
 
   // Already set up: go to the forecast.
   useEffect(() => {
@@ -111,7 +110,7 @@ export function Onboarding() {
     cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"],
     runwayTargetWeeks: Number(runwayTarget),
     taxPct: Number(taxPct),
-    minWeeklySpendCents: cents(minSpend),
+    minWeeklySpendCents: 0, // the setting was removed (Dec 1); the field stays for saved plans
   };
   const preview = buildProfile(draft, today);
   const previewWithDismissed = { ...preview, rules: { ...preview.rules, dismissedGaps: dismissed } };
@@ -136,7 +135,6 @@ export function Onboarding() {
     if (step === 4) {
       const t = Number(taxPct);
       if (profileType === "freelance" && (!Number.isFinite(t) || t < 0 || t > 60)) return "Tax set-aside should be between 0% and 60%.";
-      if (!money(minSpend)) return "Minimum weekly spending should be a dollar amount.";
     }
     return "";
   }
@@ -335,7 +333,7 @@ export function Onboarding() {
         {step === 4 && (
           <>
             <Field label="Savings style">{() => <StylePicker value={style} onChange={setStyle} taxPct={untaxed ? Number(taxPct) || 0 : 0} />}</Field>
-            <p className="-mt-2 text-xs text-muted">The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight or would squeeze your minimum spending.</p>
+            <p className="-mt-2 text-xs text-muted">The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Keep in checking as a cushion">{() => <Segmented label="Cushion" value={cushion} onChange={setCushion} options={CUSHION} />}</Field>
               <Field label="Cash Runway goal" hint="How long your cash should last if income stopped.">
@@ -346,9 +344,6 @@ export function Onboarding() {
                   {(id) => <input id={id} className={inputCls} inputMode="decimal" value={taxPct} onChange={(e) => setTaxPct(e.target.value.replace(/[^\d.]/g, ""))} />}
                 </Field>
               )}
-              <Field label="Minimum weekly spending" hint="The basics you can't cut. Push hard never goes below it.">
-                {(id) => <MoneyInput id={id} value={minSpend} onChange={setMinSpend} placeholder={weeklySpend ? centsToInput(Math.round(cents(weeklySpend) * 0.7)) : "100"} />}
-              </Field>
             </div>
           </>
         )}

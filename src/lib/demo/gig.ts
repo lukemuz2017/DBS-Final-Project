@@ -127,7 +127,7 @@ export const gig: Profile = {
   retirement: { plan: "none", ytdContributedCents: 0, retirementAge: 67 },
   birthYear: 1998,
   payTaxes: "self",
-  rules: { savingsStyle: "balanced", clientsPay: "on_time", cushionWeeks: 0.5, minWeeklySpendCents: 15_000 },
+  rules: { savingsStyle: "balanced", clientsPay: "on_time", cushionWeeks: 0.5 },
 
   history: [
     { label: "Started delivering full-time", date: "2024-02-01" },

@@ -101,18 +101,16 @@ describe("money rules", () => {
     expect(plan.rules).toMatchObject({ pushPaused: true, applied: "balanced", bufferPct: 25 });
   });
 
-  it("pauses Push hard when it would cut everyday spending below the user's minimum", () => {
-    // Jordan on Push hard: the bigger retirement and goal moves would leave about $230/week
-    // for everyday spending (card purchases included), under his $250 minimum, so the plan
-    // falls back to Balanced.
+  it("a minimum weekly spending left in an old saved plan no longer pauses Push hard", () => {
+    // The setting was removed (Dec 1): Push hard pauses only for a short Cash Runway or a
+    // low-case dip below $0 (tested above). Jordan's plan still carries a $250 minimum; Push
+    // hard stays on and plans the same as with none.
     const jordan = ALL_DEMO_PROFILES.find((x) => x.slug === "freelance")!;
-    const push = { ...jordan, rules: { ...jordan.rules, savingsStyle: "push" as const } };
-    expect(paydayPlan(push).rules).toMatchObject({ pushPaused: true, applied: "balanced", pausedBy: { reason: "necessities" } });
-    expect(safePay(push).weeklyCents).toBeGreaterThanOrEqual(25_000);
-    // Without a minimum, Push hard stays on, and Pay yourself drops below $250.
+    const push = { ...jordan, rules: { ...jordan.rules, savingsStyle: "push" as const, minWeeklySpendCents: 25_000 } };
     const noMin = { ...push, rules: { ...push.rules, minWeeklySpendCents: 0 } };
-    expect(paydayPlan(noMin).rules.pushPaused).toBe(false);
-    expect(safePay(noMin).weeklyCents).toBeLessThan(25_000);
+    expect(paydayPlan(push).rules).toMatchObject({ pushPaused: false, applied: "push" });
+    expect(paydayPlan(push).events).toEqual(paydayPlan(noMin).events);
+    expect(safePay(push).weeklyCents).toBe(safePay(noMin).weeklyCents);
   });
 
   it("new income starts Likely, late by what Clients usually pay says", () => {

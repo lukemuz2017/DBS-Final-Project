@@ -186,7 +186,7 @@ export const freelance: Profile = {
   },
   birthYear: 1992,
   payTaxes: "self",
-  rules: { savingsStyle: "balanced", clientsPay: "1_2_weeks_late", cushionWeeks: 1, minWeeklySpendCents: 25_000 },
+  rules: { savingsStyle: "balanced", clientsPay: "1_2_weeks_late", cushionWeeks: 1 },
 
   history: [
     { label: "Went full-time freelance", date: "2023-03-01" },

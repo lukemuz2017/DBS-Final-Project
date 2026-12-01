@@ -47,8 +47,8 @@ export const GLOSSARY = {
     body: "Counted: Everything you buy that isn't a bill or a planned one-off, by debit or card: groceries, gas, coffee, rides.\n\nNot counted: Bills, one-off plans, and card payments (they just move money to the card).\n\nHow it's estimated: Your weekly average from recent spending (worked out from your bank once one is connected). It runs higher in the low case.",
   },
   payYourself: {
-    title: "Pay yourself",
-    body: "A steady weekly amount to spend from irregular income.\n\nHow it's figured: The most you can spend each week on everyday things while checking stays above your cushion for the next 12 weeks, in the low case (the expected case if all your income is Certain).\n\nAlready covered: Bills, taxes, planned expenses and the Payday Plan's moves.",
+    title: "Safe to spend",
+    body: "What you can spend each week on everyday things: groceries, gas, going out.\n\nHow it's figured: The most you can spend each week while checking stays above your cushion for the next 12 weeks, in the low case (the expected case if all your income is Certain).\n\nAlready covered: Bills, taxes, planned expenses and the Payday Plan's transfers.\n\nThis week: Everyday spending since Monday, counted the same way as your usual weekly spending.",
   },
   windfall: {
     title: "Payday Plan",
@@ -109,6 +109,10 @@ export const GLOSSARY = {
   checklistHelp: {
     title: "The Checklist",
     body: "Payday Plan splits you accepted, until the moves are made.\n\nWaiting for payment: The money hasn't arrived yet.\n\nReady to move: It landed. Make the moves at your bank and tick them off, or skip one (the money stays in checking). Until you do, the forecast assumes you make them tomorrow.\n\nDone: Moves made in the last 30 days.\n\nRunway never moves money itself.",
+  },
+  checklistHelpDemo: {
+    title: "The Checklist",
+    body: "Payday Plan splits you accepted become transfers.\n\nWaiting for payment: The money hasn't arrived yet.\n\nReady to approve: It landed. Approve each transfer (or all of them), or decline one and the money stays in checking. The forecast assumes approved transfers go through.\n\nDone: Transfers from the last 30 days.\n\nNothing moves until you approve it.",
   },
   forecastHelp: {
     title: "Reading the Cash Forecast",

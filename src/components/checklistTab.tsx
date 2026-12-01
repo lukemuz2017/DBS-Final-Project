@@ -10,10 +10,12 @@ import { checklistGroups, type ChecklistEntry } from "@/lib/engine/actuals";
 import { windfallSplits, type WindfallSplit } from "@/lib/engine/plan";
 import { fmtDate, usd } from "@/lib/format";
 import type { Profile } from "@/lib/types";
-import { accountName, PaydayControls, type Update } from "./paydayPanel";
+import { useContext } from "react";
+import { accountName, ApproveTransfers, PaydayControls, type Update } from "./paydayPanel";
 
 export function ChecklistTab({ p, update, focusKey, onOpenPlan }: { p: Profile; update: Update; focusKey?: string | null; onOpenPlan: () => void }) {
   const { ready, waiting, done } = checklistGroups(p);
+  const transfers = useContext(ApproveTransfers);
   const splits = new Map(windfallSplits(p).filter((w) => w.key).map((w) => [w.key!, w]));
 
   if (ready.length + waiting.length + done.length === 0) {
@@ -27,9 +29,9 @@ export function ChecklistTab({ p, update, focusKey, onOpenPlan }: { p: Profile; 
 
   return (
     <div className="space-y-6">
-      {ready.length + waiting.length === 0 && <p className="text-sm text-muted">Nothing to move right now.</p>}
+      {ready.length + waiting.length === 0 && <p className="text-sm text-muted">{transfers ? "Nothing to approve right now." : "Nothing to move right now."}</p>}
       {ready.length > 0 && (
-        <Section title="Ready to move">
+        <Section title={transfers ? "Ready to approve" : "Ready to move"}>
           {ready.map((e) => <Entry key={e.d.key} p={p} e={e} w={splits.get(e.d.key)} update={update} focused={focusKey === e.d.key} />)}
         </Section>
       )}

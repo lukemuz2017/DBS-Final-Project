@@ -111,7 +111,6 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       ["Clients usually pay", CLIENTS_PAY.find((x) => x.value === r.clientsPay)!.label],
       ["Cushion in checking", CUSHION.find((x) => x.value === String(r.cushionWeeks))!.label],
       ["Everyday spending", `${usd(p.spending.weeklyMeanCents)}/week${p.spendingFromBank ? " (from your bank)" : ""}`],
-      ["Minimum weekly spending", r.minWeeklySpendCents ? usd(r.minWeeklySpendCents) : "Not set"],
     ];
     content = (
       <Card title={<TitleTip term="moneyRules">Money rules</TitleTip>} action={<SmallButton onClick={() => edit({ kind: "rules" })}><PencilIcon /> Edit</SmallButton>}>

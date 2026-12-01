@@ -1,10 +1,11 @@
 "use client";
 
 // The freelancer's money section: the payment splitter across the top (taxes
-// first), with quarterly tax and pay-yourself side by side below it.
+// first), with quarterly tax and Safe to spend side by side below it.
 
 import { useState, type ReactNode } from "react";
 import type { Forecast } from "@/lib/engine/forecast";
+import { spentThisWeek } from "@/lib/engine/spending";
 import { paydayPlan, safePay, windfallSplits, type SplitLeg, type WindfallSplit } from "@/lib/engine/plan";
 import { isCustomSplit, PUSH_MIN_RUNWAY_WEEKS, STYLES, type ResolvedRules } from "@/lib/engine/rules";
 import { fmtDate, fmtDay, usd } from "@/lib/format";
@@ -52,23 +53,25 @@ function TaxBody({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: () => voi
   );
 }
 
-function PayBody({ p }: { p: Profile }) {
+/** Safe to spend: this week's everyday spending room (after bills, taxes and the Payday Plan), and how much of it is gone. */
+function SafeToSpendBody({ p }: { p: Profile }) {
   const s = safePay(p);
-  if (!s.feasible) return <p className="text-sm">No room for a paycheck right now: even with no everyday spending, cash would fall about <strong>{usd(s.gapCents)}</strong> below your cushion.</p>;
-  const over = s.currentWeeklyCents > s.weeklyCents;
+  if (!s.feasible) return <p className="text-sm">Nothing safe to spend right now: even with no everyday spending, cash would fall about <strong>{usd(s.gapCents)}</strong> below your cushion.</p>;
+  const week = spentThisWeek(p);
+  const left = s.weeklyCents - week.cents;
+  const usuallyOver = s.currentWeeklyCents > s.weeklyCents;
   return (
     <div>
       <div className="flex items-baseline gap-2">
-        <span className="tabular text-3xl font-extrabold">{usd(s.paycheckCents)}</span>
-        <span className="text-sm text-muted">every 2 weeks</span>
+        <span className="tabular text-3xl font-extrabold">{usd(s.weeklyCents)}</span>
+        <span className="text-sm text-muted">/ week</span>
       </div>
-      <p className="mt-1 text-sm text-muted">{usd(s.weeklyCents)}/week for everyday spending, after bills and the <InfoTip term="paydayAssumed">Payday Plan</InfoTip>.</p>
-      <p className={`mt-2 text-sm font-bold ${over ? "text-warn" : "text-accent-strong"}`}>
-        {over ? `You usually spend ${usd(s.currentWeeklyCents)}/week: ${usd(s.currentWeeklyCents - s.weeklyCents)} over.` : `You usually spend ${usd(s.currentWeeklyCents)}/week: within it.`}
-      </p>
-      {s.minWeeklyCents > 0 && s.weeklyCents < s.minWeeklyCents && (
-        <p className="mt-1 text-xs font-bold text-warn">Below your {usd(s.minWeeklyCents)}/week minimum. Chase an invoice or trim a bill to close the gap.</p>
-      )}
+      <div className="mt-3"><Meter value={week.cents} max={Math.max(1, s.weeklyCents)} tone={left < 0 ? "warn" : left < s.weeklyCents * 0.25 ? "tight" : "accent"} label="Spent this week against safe to spend" /></div>
+      <div className="mt-1.5 flex justify-between gap-2 text-sm">
+        <span className="text-muted">{usd(week.cents)} spent since {fmtDay(week.from)}</span>
+        <span className={`shrink-0 font-bold ${left < 0 ? "text-warn" : ""}`}>{left >= 0 ? `${usd(left)} left` : `${usd(-left)} over`}</span>
+      </div>
+      <p className={`mt-2 text-xs font-bold ${usuallyOver ? "text-warn" : "text-muted"}`}>You usually spend {usd(s.currentWeeklyCents)}/week{usuallyOver ? `: ${usd(s.currentWeeklyCents - s.weeklyCents)} over` : ""}.</p>
     </div>
   );
 }
@@ -117,7 +120,6 @@ export function SplitBar({ w }: { w: WindfallSplit }) {
 const PAUSED_BECAUSE: Record<NonNullable<ResolvedRules["pausedBy"]>["reason"], (date?: string) => string> = {
   runway: () => `Cash Runway is under ${PUSH_MIN_RUNWAY_WEEKS} weeks`,
   dip: (date) => `checking could dip below $0${date ? ` around ${fmtDate(date)}` : ""}`,
-  necessities: () => "it would leave less than your minimum weekly spending",
 };
 
 /** Which savings style split these payments (and why Push hard is paused, if it is). */
@@ -203,7 +205,7 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2">
         {p.tax && f.tax ? <Card title={<TitleTip term="estimatedTax">Quarterly estimated tax</TitleTip>} className="h-full"><TaxBody p={p} f={f} onEdit={onEditTax} /></Card> : taxFallback}
-        <Card title={<TitleTip term="payYourself">Pay yourself</TitleTip>} className="h-full"><PayBody p={p} /></Card>
+        <Card title={<TitleTip term="payYourself">Safe to spend</TitleTip>} className="h-full"><SafeToSpendBody p={p} /></Card>
       </div>
     </div>
   );

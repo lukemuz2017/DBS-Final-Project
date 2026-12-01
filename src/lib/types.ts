@@ -223,7 +223,7 @@ export interface MoneyRules {
   clientsPay: "on_time" | "1_2_weeks_late" | "3_plus_weeks_late";
   /** Weeks of essentials to keep in checking. */
   cushionWeeks: 0.5 | 1 | 2;
-  /** Pay yourself warns below this weekly amount. */
+  /** Unused since Dec 1, 2026 (the setting was removed; kept so saved plans still load). */
   minWeeklySpendCents: number;
   /** Account suggestions the user dismissed ("I have one" / "Not now"). */
   dismissedGaps: string[];

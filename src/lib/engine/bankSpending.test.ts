@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../format";
 import type { Profile, RecurringBill, Transaction } from "../types";
-import { bankSpending, billPayments, everydaySpending, withBankSpending } from "./spending";
+import { bankSpending, billPayments, everydaySpending, spentThisWeek, weekStart, withBankSpending } from "./spending";
 
 // Everyday spending from bank data replaces the typed-in amount once there's enough history.
 // Bank rows never say which bill they are, so bills are recognized by amount and due day.
@@ -100,5 +100,33 @@ describe("everyday spending from the bank replaces the typed-in amount", () => {
     const purchases = [...weeklyGroceries(9), ...weeklyGroceries(9).map((t) => ({ ...t, id: `c-${t.id}`, accountId: "chk", amountCents: -1_500 }))];
     const payments = [tx("pay-out", "chk", "2026-11-20", -40_000, { isInternalTransfer: true }), tx("pay-in", "card", "2026-11-20", 40_000, { isInternalTransfer: true })];
     expect(bankSpending(base({ transactions: [...purchases, ...payments] }))).toEqual(bankSpending(base({ transactions: purchases })));
+  });
+});
+
+describe("spent this week (the Safe to spend card)", () => {
+  // TODAY is Tuesday, Dec 1, 2026: the week started Monday, Nov 30.
+  it("starts the week on Monday", () => {
+    expect(weekStart("2026-12-01")).toBe("2026-11-30");
+    expect(weekStart("2026-11-30")).toBe("2026-11-30");
+    expect(weekStart("2026-12-06")).toBe("2026-11-30"); // Sunday
+    expect(weekStart("2026-11-13")).toBe("2026-11-09"); // the demo's Friday
+  });
+
+  it("counts this week's everyday spending the way the weekly average does", () => {
+    const p = base({
+      recurringBills: [{ id: "rent", name: "Rent", category: "housing", cadence: "monthly", amountCents: -200_000, amountSpreadCents: 0, dayOfMonth: 1, essential: true }],
+      transactions: [
+        tx("sun", "card", "2026-11-29", -9_000), // last week
+        tx("mon", "card", "2026-11-30", -4_000),
+        tx("tue", "chk", "2026-12-01", -1_500),
+        tx("rent", "chk", "2026-12-01", -200_000), // a bill: forecast on its own
+        tx("xfer", "chk", "2026-11-30", -50_000, { isInternalTransfer: true }),
+        tx("pay", "chk", "2026-11-30", 120_000, { category: "Income" }), // income, not a refund
+        tx("buy", "card", "2026-11-30", -3_000),
+        tx("buy-back", "card", "2026-12-01", 3_000), // returned this week
+        tx("later", "card", "2026-12-02", -7_000), // after today
+      ],
+    });
+    expect(spentThisWeek(p)).toEqual({ cents: 5_500, from: "2026-11-30" });
   });
 });

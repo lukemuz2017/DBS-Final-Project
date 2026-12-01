@@ -18,16 +18,18 @@ import type { Profile, RecurringBill, Transaction } from "../types";
 
 const spendAccountsOf = (p: Profile) => p.accounts.filter((a) => a.tier === "operating" || a.type === "credit_card");
 
-export function everydaySpending(p: Profile, weeks = 8): { weeklyMeanCents: number; weeklySdCents: number; counted: number } {
+/**
+ * The everyday-spending rows after `from` (exclusive) up to today: purchases on checking
+ * and cards, plus card refunds that take one of those purchases back. Bills, transfers,
+ * one-off plans and estimated tax are left out (forecast on their own).
+ */
+function everydayRows(p: Profile, from: string): Transaction[] {
   const spendAccounts = new Set(spendAccountsOf(p).map((a) => a.id));
   const cards = new Set(p.accounts.filter((a) => a.type === "credit_card").map((a) => a.id));
-  const from = addDays(p.today, -7 * weeks);
-  const totals = new Array<number>(weeks).fill(0);
   const scheduled = scheduledPayments(p);
   const inWindow = p.transactions
     .filter((t) => t.postedDate > from && t.postedDate <= p.today && !t.isInternalTransfer && !t.recurringBillId && spendAccounts.has(t.accountId))
     .sort((a, b) => a.postedDate.localeCompare(b.postedDate) || a.id.localeCompare(b.id));
-  // Purchases: bills, transfers, one-off plans and estimated tax are forecast on their own.
   const purchases = inWindow.filter((t) => t.amountCents < 0 && !scheduled.has(t.id) && !isTaxPayment(t));
   // A refund on a card takes back a purchase counted here: same card, inside the window, on
   // or before the refund, about the same amount (each purchase once). A refund of a one-off
@@ -40,8 +42,13 @@ export function everydaySpending(p: Profile, weeks = 8): { weeklyMeanCents: numb
     refunded.add(match.id);
     return true;
   });
+  return [...purchases, ...refunds];
+}
+
+export function everydaySpending(p: Profile, weeks = 8): { weeklyMeanCents: number; weeklySdCents: number; counted: number } {
+  const totals = new Array<number>(weeks).fill(0);
   let counted = 0;
-  for (const t of [...purchases, ...refunds]) {
+  for (const t of everydayRows(p, addDays(p.today, -7 * weeks))) {
     // Week 0 is the most recent seven days.
     const daysAgo = Math.round((Date.parse(p.today) - Date.parse(t.postedDate)) / 86_400_000);
     totals[Math.min(weeks - 1, Math.floor(daysAgo / 7))] += -t.amountCents;
@@ -51,6 +58,23 @@ export function everydaySpending(p: Profile, weeks = 8): { weeklyMeanCents: numb
   const sd = Math.sqrt(totals.reduce((s, x) => s + (x - mean) ** 2, 0) / weeks);
   return { weeklyMeanCents: Math.round(mean), weeklySdCents: Math.round(sd), counted };
 }
+
+/** Monday of the week `date` falls in (weeks run Monday to Sunday). */
+export function weekStart(date: string): string {
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  return addDays(date, -((dow + 6) % 7));
+}
+
+/**
+ * Everyday spending so far this week (Monday through today), counted exactly like the
+ * weekly average: the "Safe to spend" card's progress. Never below $0 (a week of refunds).
+ */
+export function spentThisWeek(p: Profile): { cents: number; from: string } {
+  const from = weekStart(p.today);
+  const cents = everydayRows(p, addDays(from, -1)).reduce((s, t) => s - t.amountCents, 0);
+  return { cents: Math.max(0, cents), from };
+}
+
 
 /** Bank history needed before it replaces the typed-in weekly spending. */
 export const MIN_SPENDING_WEEKS = 4;

@@ -63,7 +63,6 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
   const [conf, setConf] = useState<"80" | "90">(String(p.rangeConfidence) as "80" | "90");
   const [clientsPay, setClientsPay] = useState(r.clientsPay);
   const [cushion, setCushion] = useState(String(r.cushionWeeks) as "0.5" | "1" | "2");
-  const [minSpend, setMinSpend] = useState(r.minWeeklySpendCents ? centsToInput(r.minWeeklySpendCents) : "");
   const fromBank = p.spendingFromBank;
   const [everyday, setEveryday] = useState(centsToInput(p.spending.weeklyMeanCents));
   const [payTaxes, setPayTaxes] = useState(payTaxesOf(p));
@@ -77,8 +76,6 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const min = parseDollars(minSpend || "0");
-    if (min === null || min < 0) return setError("Minimum weekly spending should be a dollar amount.");
     const weekly = fromBank ? p.spending.weeklyMeanCents : parseDollars(everyday || "0");
     if (weekly === null || weekly < 0) return setError("Everyday spending should be a dollar amount.");
     const pct = Number(taxPct);
@@ -105,7 +102,7 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
       tax,
       // With a bank connected the store keeps the typed amount; it's only edited without one.
       ...(fromBank ? {} : { spending: { weeklyMeanCents: weekly, weeklySdCents: Math.round(weekly * 0.3) } }),
-      rules: { ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"], minWeeklySpendCents: min },
+      rules: { ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"] },
     });
   }
 
@@ -164,9 +161,6 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
         {(id) => (fromBank
           ? <p id={id} className="tabular py-2 text-sm font-bold">{usd(p.spending.weeklyMeanCents)} / week</p>
           : <MoneyInput id={id} value={everyday} onChange={setEveryday} placeholder="e.g. 150" />)}
-      </Field>
-      <Field label="Minimum weekly spending" hint="Groceries, transit and the basics. Pay yourself warns if it can't cover this.">
-        {(id) => <MoneyInput id={id} value={minSpend} onChange={setMinSpend} placeholder="e.g. 120" />}
       </Field>
       {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}
       <FormActions onCancel={onCancel} confirming={false} setConfirming={() => {}} />

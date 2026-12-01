@@ -14,7 +14,7 @@ import type { Goal, PaydayDecision, PaydayLegKind, PaydayReceipt, Profile, Recur
 import { acceptedUpcoming, checklist, decisionFor, incoming, operatingAccount, pendingMoves, recentlyLanded } from "./actuals";
 import { coverOrder, forecast, HORIZON_WEEKS, pendingMoveEvent, type CashEvent, type Forecast } from "./forecast";
 import { goalNeedCents, goalPace, linkedSaved } from "./goals";
-import { pauseToBalanced, resolveRules, type ResolvedRules } from "./rules";
+import { resolveRules, type ResolvedRules } from "./rules";
 
 export const LIMITS_2026 = {
   ira: 750_000,
@@ -49,14 +49,12 @@ export interface SafePay {
   gapCents: number;
   /** Which case it plans on: the expected case only for very steady income. */
   basis: "low" | "base";
-  /** The user's minimum weekly spending (money rules); 0 = not set. */
-  minWeeklyCents: number;
 }
 
 export function safePay(p: Profile): SafePay {
   const cushion = forecast(p).cushion;
   const plan = paydayPlan(p);
-  const { payBasis: basis, minWeeklySpendCents: minWeeklyCents } = resolveRules(p);
+  const { payBasis: basis } = resolveRules(p);
   const lowest = (weekly: number) =>
     Math.min(
       ...forecast({ ...p, spending: { ...p.spending, weeklyMeanCents: weekly } }, { extra: plan.events })
@@ -66,7 +64,7 @@ export function safePay(p: Profile): SafePay {
   const ok = (weekly: number) => lowest(weekly) >= cushion;
 
   if (!ok(0)) {
-    return { weeklyCents: 0, paycheckCents: 0, currentWeeklyCents: p.spending.weeklyMeanCents, cushionCents: cushion, feasible: false, gapCents: ceilHundred(cushion - lowest(0)), basis, minWeeklyCents };
+    return { weeklyCents: 0, paycheckCents: 0, currentWeeklyCents: p.spending.weeklyMeanCents, cushionCents: cushion, feasible: false, gapCents: ceilHundred(cushion - lowest(0)), basis };
   }
   // Binary search (to within $1) between $0 and $5,000 a week, then round down to $5.
   let lo = 0;
@@ -77,7 +75,7 @@ export function safePay(p: Profile): SafePay {
     else hi = mid;
   }
   const weekly = roundDown(lo);
-  return { weeklyCents: weekly, paycheckCents: weekly * 2, currentWeeklyCents: p.spending.weeklyMeanCents, cushionCents: cushion, feasible: true, gapCents: 0, basis, minWeeklyCents };
+  return { weeklyCents: weekly, paycheckCents: weekly * 2, currentWeeklyCents: p.spending.weeklyMeanCents, cushionCents: cushion, feasible: true, gapCents: 0, basis };
 }
 
 // ---------------------------------------------------------------------------
@@ -182,19 +180,10 @@ function buildPaydayPlan(p: Profile): PaydayPlan {
   const base = forecast(p); // checking, with tax set-asides
   const rules = resolveRules(p, { runwayWeeks: base.runway.weeks, lowestLow: base.lowest.low, lowestLowDate: base.lowest.lowDate });
   if (!p.tax) return { splits: [], events: [], lookahead: addDays(p.today, HORIZON_WEEKS * 7), rules };
-  const plan = planWith(p, base, rules);
-  // Push hard never squeezes everyday necessities: if it would leave less than the
-  // user's minimum weekly spending (in the case Pay yourself plans on), fall back to Balanced.
-  if (rules.applied === "push" && rules.minWeeklySpendCents > 0 && !coversMinimum(p, plan, rules)) {
-    return planWith(p, base, pauseToBalanced(rules, { reason: "necessities" }, p));
-  }
-  return plan;
-}
-
-function coversMinimum(p: Profile, plan: PaydayPlan, rules: ResolvedRules): boolean {
-  const f = forecast({ ...p, spending: { ...p.spending, weeklyMeanCents: rules.minWeeklySpendCents } }, { extra: plan.events });
-  const weeks = f.weeks.filter((w) => w.start <= plan.lookahead);
-  return Math.min(...weeks.map((w) => (rules.payBasis === "base" ? w.base : w.low))) >= f.cushion;
+  // Push hard pauses itself (resolveRules) when Cash Runway is under 4 weeks or the low
+  // case dips below $0. (A third guard, a typed-in minimum weekly spending, was removed
+  // Dec 1: Safe to spend shows the same thing more clearly.)
+  return planWith(p, base, rules);
 }
 
 function planWith(p: Profile, base: Forecast, rules: ResolvedRules): PaydayPlan {

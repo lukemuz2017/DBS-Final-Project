@@ -5,7 +5,8 @@
 // "Received vs projected" list. Money logic lives in src/lib/paydays.ts and
 // src/lib/engine/actuals.ts; this file only shows it and calls them.
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { checklist, decisionFor, incoming, operatingAccount, overdueSteps, paymentKey, surprises, type ChecklistStep, type IncomingItem } from "@/lib/engine/actuals";
 import type { SplitLeg, WindfallSplit } from "@/lib/engine/plan";
 import { centsToInput, parseDollars } from "@/lib/edit";
@@ -101,7 +102,7 @@ export function PaydayControls({ p, w, update, streamName, onAccepted }: { p: Pr
       )}
 
       {decision && list && (
-        <Checklist p={p} steps={list.steps} landsIn={list.landsIn} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} onSkip={(kind, on) => update((q) => skipStep(q, w.key!, kind, on))} onTickAll={() => update((q) => tickAll(q, w.key!))} />
+        <Checklist p={p} steps={list.steps} landsIn={list.landsIn} basisCents={decision.basisCents} received={list.receipt ? { date: list.receipt.date, amountCents: list.receipt.amountCents } : undefined} paused={list.paused} onReaccept={() => startAdjust(list.paused!.receivedCents)} onTick={(kind, on) => update((q) => tickStep(q, w.key!, kind, on))} onSkip={(kind, on) => update((q) => skipStep(q, w.key!, kind, on))} onTickAll={() => update((q) => tickAll(q, w.key!))} />
       )}
 
       {!list?.receipt && !w.receipt && <GotPaid p={p} w={w} update={update} streamName={streamName} />}
@@ -159,10 +160,12 @@ export function SplitEditor({ p, basis, legs, onAccept, onCancel }: { p: Profile
 // ---------------------------------------------------------------------------
 // The checklist
 
-export function Checklist({ p, steps, landsIn, received, paused, onReaccept, onTick, onSkip, onTickAll }: {
+export function Checklist({ p, steps, landsIn, basisCents, received, paused, onReaccept, onTick, onSkip, onTickAll }: {
   p: Profile;
   steps: ChecklistStep[];
   landsIn: string;
+  /** The payment the accepted split was made for. */
+  basisCents?: number;
   received?: { date: string; amountCents: number };
   paused?: { receivedCents: number; basisCents: number };
   onReaccept: () => void;
@@ -172,6 +175,7 @@ export function Checklist({ p, steps, landsIn, received, paused, onReaccept, onT
   /** "I made all these moves". */
   onTickAll?: () => void;
 }) {
+  const transfers = useContext(ApproveTransfers);
   if (paused) {
     return (
       <div className="rounded-xl bg-tight-soft px-3 py-2 text-sm">
@@ -180,6 +184,7 @@ export function Checklist({ p, steps, landsIn, received, paused, onReaccept, onT
       </div>
     );
   }
+  if (transfers) return <TransferList p={p} steps={steps} landsIn={landsIn} basisCents={basisCents} received={received} onTick={onTick} onSkip={onSkip} onTickAll={onTickAll} />;
   return (
     <div>
       {/* Once it has landed, the entry's header says where and how much. */}
@@ -226,6 +231,180 @@ export function Checklist({ p, steps, landsIn, received, paused, onReaccept, onT
         </button>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The demo's transfers: accepted splits become transfers the user approves
+
+/**
+ * True in the demo and the sample preview: an accepted split's moves show as transfers to
+ * approve (Approve = the move is made, Decline = skip it) instead of a tick list. The money
+ * logic is the checklist's (tickStep / skipStep); only the presentation differs. Signed-in
+ * users keep the checklist: Runway doesn't initiate real transfers.
+ */
+export const ApproveTransfers = createContext(false);
+
+/** `days` business days after `date` (weekends skipped). */
+function addBusinessDays(date: string, days: number): string {
+  let d = date;
+  for (let n = 0; n < days; ) {
+    d = addDays(d, 1);
+    const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
+    if (dow !== 0 && dow !== 6) n++;
+  }
+  return d;
+}
+
+/** An account with the last four digits of its number: "Chase Total Checking ••2290". */
+function accountWithMask(p: Profile, id?: string) {
+  const mask = p.accounts.find((a) => a.id === id)?.mask;
+  return mask ? `${accountName(p, id)} ••${mask}` : accountName(p, id);
+}
+
+function TransferList({ p, steps, landsIn, basisCents, received, onTick, onSkip, onTickAll }: {
+  p: Profile;
+  steps: ChecklistStep[];
+  landsIn: string;
+  /** The payment the split was made for (what landed, once it has). */
+  basisCents?: number;
+  received?: { date: string; amountCents: number };
+  onTick: (kind: PaydayLegKind, on: boolean) => void;
+  onSkip?: (kind: PaydayLegKind, on: boolean) => void;
+  onTickAll?: () => void;
+}) {
+  const [approving, setApproving] = useState<ChecklistStep[] | null>(null);
+  const todo = steps.filter((s) => s.status === "todo");
+  // What stays in checking: the payment less every transfer not declined.
+  const payment = received?.amountCents ?? basisCents;
+  const stays = payment === undefined ? undefined : payment - steps.filter((s) => s.status !== "skipped").reduce((s, x) => s + x.amountCents, 0);
+  return (
+    <div>
+      <div className="text-xs font-bold text-muted">{received ? "Transfers" : `Transfers, ready to approve when it lands in ${accountWithMask(p, landsIn)}`}</div>
+      <ul className="mt-1.5 space-y-2">
+        {steps.map((s) => {
+          const approved = s.status === "done" || s.status === "waiting";
+          return (
+            <li key={s.kind} className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5 ring-1 ${s.status === "skipped" ? "bg-[#faf6ef] ring-line" : "bg-surface ring-line"} ${received ? "" : "opacity-70"}`}>
+              <div className="min-w-0 flex-1">
+                <div className={`text-sm ${s.status === "skipped" ? "text-muted line-through" : ""}`}>
+                  <strong className="tabular">{usd(s.amountCents)}</strong> <span className="text-muted">· {LEG_LABEL[s.kind]}</span>
+                </div>
+                <div className="truncate text-xs text-muted">{accountWithMask(p, s.fromAccountId)} → {accountWithMask(p, s.toAccountId)}</div>
+              </div>
+              {received && s.status === "todo" && (
+                <span className="flex items-center gap-2">
+                  <button type="button" onClick={() => setApproving([s])} className="rounded-lg bg-accent px-3 py-1 text-xs font-bold text-white hover:bg-accent-strong">Approve</button>
+                  {onSkip && <button type="button" onClick={() => onSkip(s.kind, true)} className="rounded-lg px-2 py-1 text-xs font-bold text-muted hover:text-ink">Decline</button>}
+                </span>
+              )}
+              {approved && (
+                <span className="flex items-center gap-2 text-xs">
+                  <Chip tone="accent">Processing</Chip>
+                  <span className="text-muted">arrives {fmtDate(addBusinessDays(p.today, 2))}</span>
+                  <button type="button" onClick={() => onTick(s.kind, false)} className="font-bold text-muted hover:text-ink">Cancel</button>
+                </span>
+              )}
+              {s.status === "seen" && <Chip tone="accent">Completed</Chip>}
+              {s.status === "skipped" && onSkip && (
+                <span className="text-xs text-muted">
+                  Declined · <button type="button" onClick={() => onSkip(s.kind, false)} className="font-bold text-accent-strong hover:underline">Undo</button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+        {stays !== undefined && stays > 0 && (
+          <li className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-muted">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm"><strong className="tabular">{usd(stays)}</strong> · Stays in checking</div>
+              <div className="truncate text-xs">{accountWithMask(p, landsIn)}</div>
+            </div>
+            <span className="text-xs">No transfer</span>
+          </li>
+        )}
+      </ul>
+      {received && onTickAll && todo.length > 1 && (
+        <button type="button" onClick={() => setApproving(todo)} className="mt-2.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong">
+          Approve all ({usd(todo.reduce((s, x) => s + x.amountCents, 0))})
+        </button>
+      )}
+      {approving && (
+        <ApproveDialog
+          p={p}
+          steps={approving}
+          onCancel={() => setApproving(null)}
+          onConfirm={() => {
+            if (approving.length > 1 && onTickAll) onTickAll();
+            else for (const s of approving) onTick(s.kind, true);
+            setApproving(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Confirm transfers with your initials and password. Demo only: nothing typed is checked,
+ * kept or sent anywhere (both fields clear when the dialog closes), and the browser is
+ * told not to save the password.
+ */
+export function ApproveDialog({ p, steps, onConfirm, onCancel }: { p: Profile; steps: ChecklistStep[]; onConfirm: () => void; onCancel: () => void }) {
+  const [initials, setInitials] = useState("");
+  const [password, setPassword] = useState("");
+  const total = steps.reduce((s, x) => s + x.amountCents, 0);
+  const ready = initials.trim().length >= 2 && password.length > 0;
+  const field = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="approve-title"
+      className="fixed inset-0 z-50 grid place-items-center px-4"
+      style={{ background: "rgba(30, 36, 32, 0.3)" }}
+      onKeyDown={(e) => e.key === "Escape" && onCancel()}
+    >
+      <form
+        className="card w-full max-w-md p-5"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) onConfirm();
+        }}
+      >
+        <h3 id="approve-title" className="font-display text-lg font-bold">Approve {steps.length === 1 ? "transfer" : `${steps.length} transfers`}</h3>
+        <ul className="mt-3 divide-y divide-line rounded-xl ring-1 ring-line">
+          {steps.map((s) => (
+            <li key={s.kind} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="block">{LEG_LABEL[s.kind]}</span>
+                <span className="block truncate text-xs text-muted">{accountWithMask(p, s.fromAccountId)} → {accountWithMask(p, s.toAccountId)}</span>
+              </span>
+              <strong className="tabular shrink-0">{usd(s.amountCents)}</strong>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[110px_1fr]">
+          <label className="block text-xs font-bold text-muted">
+            Initials
+            <input autoFocus className={`${field} uppercase`} value={initials} maxLength={4} onChange={(e) => setInitials(e.target.value.replace(/[^a-zA-Z]/g, ""))} placeholder="JE" />
+          </label>
+          <label className="block text-xs font-bold text-muted">
+            Password
+            <input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Any password works in the demo" />
+          </label>
+        </div>
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm font-bold text-muted hover:text-ink">Cancel</button>
+          <button type="submit" disabled={!ready} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-white hover:bg-accent-strong disabled:opacity-40">
+            Approve {usd(total)}
+          </button>
+        </div>
+      </form>
+    </div>,
+    // At the page level: cards blur their backdrop, which would trap a fixed dialog inside.
+    document.body,
   );
 }
 
@@ -292,6 +471,8 @@ export function StatusLine({ item }: { item?: IncomingItem }) {
 // Reminder: money landed, transfers waiting
 
 export function PaydayReminder({ p, onReview, update }: { p: Profile; onReview: (key: string) => void; update?: Update }) {
+  const transfers = useContext(ApproveTransfers);
+  const [approving, setApproving] = useState(false);
   const due = overdueSteps(p);
   if (due.length === 0) return null;
   const worst = due.reduce((a, b) => (b.days > a.days ? b : a));
@@ -301,6 +482,36 @@ export function PaydayReminder({ p, onReview, update }: { p: Profile; onReview: 
   const mine = decisionFor(p, worst.key);
   const own = Boolean(mine && !checklist(p, mine).paused);
   const btn = "rounded-lg bg-surface px-3 py-1 text-xs font-bold ring-1 ring-line hover:bg-accent-soft";
+  if (transfers) {
+    return (
+      <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-sun" : "bg-accent-soft ring-accent/25"}`}>
+        <span>
+          <strong>{worst.label}</strong> paid {usd(worst.receipt.amountCents)} on {fmtDate(worst.receipt.date)} · {worst.todo} transfer{worst.todo === 1 ? "" : "s"} to approve
+          {due.length > 1 && <span className="text-muted"> (and {due.length - 1} more payment{due.length > 2 ? "s" : ""})</span>}
+        </span>
+        <span className="flex flex-wrap gap-2">
+          {own && update && (
+            <>
+              <button type="button" onClick={() => setApproving(true)} className={`${btn} text-accent-strong`}>Approve all</button>
+              <button type="button" onClick={() => update((q) => skipAll(q, worst.key))} className={`${btn} text-muted hover:text-ink`}>Decline</button>
+            </>
+          )}
+          <button type="button" onClick={() => onReview(worst.key)} className={`${btn} text-accent-strong`}>Review</button>
+        </span>
+        {approving && mine && update && (
+          <ApproveDialog
+            p={p}
+            steps={checklist(p, mine).steps.filter((s) => s.status === "todo")}
+            onCancel={() => setApproving(false)}
+            onConfirm={() => {
+              update((q) => tickAll(q, worst.key));
+              setApproving(false);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm ring-1 ${amber ? "bg-tight-soft ring-sun" : "bg-accent-soft ring-accent/25"}`}>
       <span>
