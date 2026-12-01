@@ -71,11 +71,11 @@ describe("everyday spending from transactions", () => {
         tx("card-payment", "chk", "2026-11-12", -6_000, { isInternalTransfer: true }), // pays for the groceries: not spending again
         tx("rent", "chk", "2026-11-01", -200_000, { recurringBillId: "rent" }), // forecast as a bill
         tx("paycheck", "chk", "2026-11-06", 250_000),
-        tx("refund", "card", "2026-11-08", 1_500),
+        tx("refund", "card", "2026-11-08", 1_500), // no $15 purchase in the window to take back: not counted
         tx("too-old", "card", "2026-09-01", -9_999),
       ],
     });
-    // $60 + $5 = $65 in 8 weeks.
+    // $60 + $5 = $65 in 8 weeks; the paycheck on checking is income, not a refund.
     const s = everydaySpending(p, 8);
     expect(s.counted).toBe(2);
     expect(s.weeklyMeanCents).toBe(Math.round(6_500 / 8));

@@ -1,0 +1,2461 @@
+{
+ "source": "plaid-sandbox",
+ "institution": "First Platypus Bank",
+ "fetchedAt": "2026-12-01T16:08:50.667Z",
+ "personaToday": "2026-11-13",
+ "accounts": [
+  {
+   "id": "g-stl",
+   "institution": "Nelnet",
+   "name": "Federal student loans",
+   "mask": "0458",
+   "type": "loan",
+   "tier": "excluded",
+   "balanceCents": -2260000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z"
+  },
+  {
+   "id": "g-sav",
+   "institution": "Capital One",
+   "name": "360 Savings",
+   "mask": "3291",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 42000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z",
+   "purpose": "emergency"
+  },
+  {
+   "id": "g-tax",
+   "institution": "Capital One",
+   "name": "360 Tax savings",
+   "mask": "3306",
+   "type": "savings",
+   "tier": "reserve",
+   "balanceCents": 85000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z"
+  },
+  {
+   "id": "g-chk",
+   "institution": "Chase",
+   "name": "Total Checking",
+   "mask": "4471",
+   "type": "checking",
+   "tier": "operating",
+   "balanceCents": 168000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z"
+  },
+  {
+   "id": "g-card",
+   "institution": "Capital One",
+   "name": "Quicksilver",
+   "mask": "5521",
+   "type": "credit_card",
+   "tier": "excluded",
+   "balanceCents": -285000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z",
+   "paysInFull": false,
+   "paymentDueDay": 26
+  },
+  {
+   "id": "g-car",
+   "institution": "Toyota Financial",
+   "name": "Auto loan (2019 Corolla)",
+   "mask": "8812",
+   "type": "loan",
+   "tier": "excluded",
+   "balanceCents": -740000,
+   "balanceAsOf": "2026-12-01T16:08:50.667Z"
+  }
+ ],
+ "transactions": [
+  {
+   "id": "Qrvap3jlxACWELRZ1bAqFMvo77Qgkoswj9WXg",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "74dWR9GoZNuqPkDbaz7Xclmryy6qPrtdwRKPW",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-11",
+   "amountCents": -5277,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "eg78Mm9LADtWMBZQx6d5Fg73ZZ9J13Srx8lQg",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-11",
+   "amountCents": 17000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "jG1KL8Dvy6Tqx4wkjrDycrZEDDoaxEF6QP8dX",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-10",
+   "amountCents": -1063,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Nlm38r4JzyfpLDyMvGPWHjEZwwQBAZFyVEqd4",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "PK9dkBPJ3AfgdDWZB1MlfkRdggE6odcoKGra4",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-09",
+   "amountCents": 61500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BRGGDpNRsJmXwzy",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-08",
+   "amountCents": -811,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM15mmZKX5sZX8xw5",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-08",
+   "amountCents": -3674,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDM11EdVMcJXvxKz",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-08",
+   "amountCents": -4685,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJdjLL9NyjCpD4GRR",
+   "accountId": "g-card",
+   "postedDate": "2026-11-07",
+   "amountCents": -2619,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4J3qqboa3f6QxRjM",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-07",
+   "amountCents": -4056,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1z4ggLpZ4cZWke6V",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-05",
+   "amountCents": -2671,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DJllR5nJF4kdNEg",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-04",
+   "amountCents": 23000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZM8QQdqJ8tR5eaqb",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -3681,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3E588GL95UpMjeQk",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNznnW3RzugQ91G1",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -4422,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaeZZGdkeu7GjV46",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -1363,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGa577p6w5FleR1rm",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-03",
+   "amountCents": -537,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MjPPweKjfBnav3a",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-02",
+   "amountCents": -5000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKxrre7vxtLm38vx",
+   "accountId": "g-card",
+   "postedDate": "2026-11-02",
+   "amountCents": -2786,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "ZPrGEmoaQAubad6W5rA4H7rLJJy6DLTexMDpR",
+   "accountId": "g-tax",
+   "postedDate": "2026-11-02",
+   "amountCents": 5000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yGNN6pRGsLmNenk",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-02",
+   "amountCents": 59000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNd11XEpdc56RAlN",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -4361,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qbzzEQRbsPQkx9e",
+   "accountId": "g-chk",
+   "postedDate": "2026-11-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAlx",
+   "accountId": "g-card",
+   "postedDate": "2026-10-29",
+   "amountCents": -2344,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BB3DjbEaCJJMoVb",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": 15000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM11EZLAdyTZZ3NJJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-28",
+   "amountCents": -531,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jBME",
+   "accountId": "g-card",
+   "postedDate": "2026-10-27",
+   "amountCents": -1306,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAbE",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": -23000,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDDeEKlGxFJJakzy",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": 56500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4JJjbl7nxF66B1PK",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-26",
+   "amountCents": -1733,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVNa",
+   "accountId": "g-card",
+   "postedDate": "2026-10-26",
+   "amountCents": 23000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jB5j",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-25",
+   "amountCents": -5218,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQJP",
+   "accountId": "g-card",
+   "postedDate": "2026-10-24",
+   "amountCents": -2591,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVBL",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-24",
+   "amountCents": -6500,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNyka",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": -4479,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQ9g",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-23",
+   "amountCents": -885,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp74gl",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-21",
+   "amountCents": -2775,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggMEPZ",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-21",
+   "amountCents": 21000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dvXB",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnpk",
+   "accountId": "g-sav",
+   "postedDate": "2026-10-20",
+   "amountCents": 5000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJAMR",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -5000,
+   "merchant": "Transfer to Capital One 360 Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp9DN",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-20",
+   "amountCents": -2326,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVGzn",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-19",
+   "amountCents": 54000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNyp9",
+   "accountId": "g-card",
+   "postedDate": "2026-10-18",
+   "amountCents": -3717,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99daQ3",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-18",
+   "amountCents": -1130,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1NA",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQkz",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-16",
+   "amountCents": -365,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggMErE",
+   "accountId": "g-card",
+   "postedDate": "2026-10-15",
+   "amountCents": -1741,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC8836QA",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-14",
+   "amountCents": 13000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa49N5",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-14",
+   "amountCents": -5281,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44DroK",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-13",
+   "amountCents": -1230,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwjm",
+   "accountId": "g-tax",
+   "postedDate": "2026-10-13",
+   "amountCents": 10000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRpbJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-13",
+   "amountCents": -305,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGPo",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-13",
+   "amountCents": -10000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmqln3",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": -3189,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEeP",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": 51500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAbo9K",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8L9",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-10",
+   "amountCents": -4052,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663aKG",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-10",
+   "amountCents": -1456,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmn7v",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -4899,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44ly8j",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -2549,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ER3l",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1oNZ",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-08",
+   "amountCents": -5549,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka76M",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": -4741,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyjQP",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": 19000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwld",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-07",
+   "amountCents": -822,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4Fppoz97",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-06",
+   "amountCents": -692,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKXl",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-05",
+   "amountCents": 49000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "ZPrGEmoaQAubad6W5rA4H7rrAyqxdMseel3aE",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "Qrvap3jlxACWELRZ1bAqFMvvnQRa3GTwwe1P1",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-02",
+   "amountCents": 70000,
+   "merchant": "Venmo",
+   "category": "Transfer in"
+  },
+  {
+   "id": "74dWR9GoZNuqPkDbaz7Xclmmp6VwaDCddpZb9",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -5604,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "eg78Mm9LADtWMBZQx6d5Fg77a9QGrBhrrkgvN",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -1446,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "jG1KL8Dvy6Tqx4wkjrDycrZZbodMGpc66AEK3",
+   "accountId": "g-chk",
+   "postedDate": "2026-10-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BB3DjbEaCJJMopb",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-30",
+   "amountCents": -4180,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "Nlm38r4JzyfpLDyMvGPWHjEExQrMk9CyyK38J",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-30",
+   "amountCents": -1076,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "PK9dkBPJ3AfgdDWZB1MlfkRRwEzBvefoov1LP",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-30",
+   "amountCents": 25000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7Kd",
+   "accountId": "g-tax",
+   "postedDate": "2026-09-29",
+   "amountCents": 15000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM11EZLAdyTZZ3N6J",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-29",
+   "amountCents": -4766,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDDeEKlGxFJJakyy",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-29",
+   "amountCents": -15000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4JJjbl7nxF66B1MK",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-28",
+   "amountCents": 46500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAgE",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-27",
+   "amountCents": -1720,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jBvj",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-26",
+   "amountCents": -1215,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp74oy",
+   "accountId": "g-card",
+   "postedDate": "2026-09-26",
+   "amountCents": 22500,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVdL",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-26",
+   "amountCents": -22500,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNyoa",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-24",
+   "amountCents": -7800,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQbg",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-24",
+   "amountCents": -1766,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggMElZ",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-23",
+   "amountCents": 17000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJAXR",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -4858,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp97N",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -1727,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp74Bl",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-22",
+   "amountCents": -664,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dvQB",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-21",
+   "amountCents": 44000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVG1n",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99daZ3",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-19",
+   "amountCents": -453,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp96V",
+   "accountId": "g-card",
+   "postedDate": "2026-09-19",
+   "amountCents": -2908,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1LA",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-18",
+   "amountCents": -3076,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC8836PA",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQvz",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-17",
+   "amountCents": -323,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa49o5",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-16",
+   "amountCents": 23000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRpZJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-16",
+   "amountCents": -4024,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44Dr9K",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -869,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEQP",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -70000,
+   "merchant": "Internal Revenue Service",
+   "category": "Government & taxes"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AG8o",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-15",
+   "amountCents": -4789,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8x9",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-14",
+   "amountCents": -5448,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663a7G",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-14",
+   "amountCents": -4961,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmql63",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-14",
+   "amountCents": 64000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAboMK",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-14",
+   "amountCents": -1570,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJA6L",
+   "accountId": "g-card",
+   "postedDate": "2026-09-13",
+   "amountCents": -3696,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ERQl",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-13",
+   "amountCents": -1756,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44ly5j",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnJv",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-11",
+   "amountCents": -4788,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1o7Z",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-09",
+   "amountCents": 15000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyjVP",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7WM",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-07",
+   "amountCents": -3957,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwQd",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-07",
+   "amountCents": 61500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4FppozP7",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-06",
+   "amountCents": -3628,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dvK1",
+   "accountId": "g-card",
+   "postedDate": "2026-09-06",
+   "amountCents": -3819,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKRl",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-05",
+   "amountCents": -3090,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AG8a",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-05",
+   "amountCents": -5004,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEQE",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-04",
+   "amountCents": -1549,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVGZX",
+   "accountId": "g-card",
+   "postedDate": "2026-09-04",
+   "amountCents": -1653,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmql65",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663a74",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-02",
+   "amountCents": -1644,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAboMy",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-02",
+   "amountCents": 21000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8xQ",
+   "accountId": "g-chk",
+   "postedDate": "2026-09-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44ly5x",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-31",
+   "amountCents": -647,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99dagg",
+   "accountId": "g-card",
+   "postedDate": "2026-08-31",
+   "amountCents": -3552,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ERQz",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-31",
+   "amountCents": 59000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnJp",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-30",
+   "amountCents": -499,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1o7N",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-29",
+   "amountCents": -4114,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyjVV",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-28",
+   "amountCents": -5212,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1WR",
+   "accountId": "g-card",
+   "postedDate": "2026-08-26",
+   "amountCents": 26000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7Wa",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-26",
+   "amountCents": -26000,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwQz",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-26",
+   "amountCents": 13000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4FppozPe",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-24",
+   "amountCents": 56500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKRV",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-24",
+   "amountCents": -890,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Qrvap3jlxACWELRZ1bAqFMvvnQRa3GTwwe1lJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-24",
+   "amountCents": -8900,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "ZPrGEmoaQAubad6W5rA4H7rrAyqxdMseel31D",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-24",
+   "amountCents": -4935,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "74dWR9GoZNuqPkDbaz7Xclmmp6VwaDCddpZBR",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-23",
+   "amountCents": -1351,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "eg78Mm9LADtWMBZQx6d5Fg77a9QGrBhrrkg3p",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-23",
+   "amountCents": -774,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "jG1KL8Dvy6Tqx4wkjrDycrZZbodMGpc66AERJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-22",
+   "amountCents": -5568,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "PK9dkBPJ3AfgdDWZB1MlfkRRwEzBvefoov1A3",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-21",
+   "amountCents": 45000,
+   "merchant": "Venmo",
+   "category": "Transfer in"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BB3DjbEaCJJMoLj",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "Nlm38r4JzyfpLDyMvGPWHjEExQrMk9CyyK3QR",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-20",
+   "amountCents": -4517,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM11EZLAdyTZZ3NDj",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-19",
+   "amountCents": 19000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDDeEKlGxFJJakR5",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-19",
+   "amountCents": -1787,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAE5",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-18",
+   "amountCents": -10000,
+   "merchant": "Transfer to Capital One 360 Savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1oRe",
+   "accountId": "g-sav",
+   "postedDate": "2026-08-18",
+   "amountCents": 10000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4JJjbl7nxF66B1eW",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-18",
+   "amountCents": -5071,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jBga",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-17",
+   "amountCents": 54000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVQe",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQKk",
+   "accountId": "g-card",
+   "postedDate": "2026-08-15",
+   "amountCents": -2079,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNy1n",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-12",
+   "amountCents": -3797,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp74RE",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggMERV",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-12",
+   "amountCents": -4455,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQ1p",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-12",
+   "amountCents": 25000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJAkB",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-10",
+   "amountCents": -961,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp9oJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-10",
+   "amountCents": 51500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dv8Z",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-09",
+   "amountCents": -657,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99daEb",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-09",
+   "amountCents": -5034,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVGmg",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1Jl",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-08",
+   "amountCents": -4503,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQLr",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-07",
+   "amountCents": -1202,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC8836e5",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-06",
+   "amountCents": -1639,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa49Ay",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-05",
+   "amountCents": 17000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRp1x",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-05",
+   "amountCents": -664,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4FppozXV",
+   "accountId": "g-tax",
+   "postedDate": "2026-08-04",
+   "amountCents": 10000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44DrgG",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-04",
+   "amountCents": -966,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGwa",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-04",
+   "amountCents": -10000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmql75",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-03",
+   "amountCents": -5534,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEXE",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-03",
+   "amountCents": 49000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAboQy",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC8836DP",
+   "accountId": "g-card",
+   "postedDate": "2026-08-02",
+   "amountCents": -3206,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P85Q",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-01",
+   "amountCents": -5622,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663ao4",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-01",
+   "amountCents": -5157,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ERjz",
+   "accountId": "g-chk",
+   "postedDate": "2026-08-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44lymx",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-30",
+   "amountCents": -1178,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmn8p",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-29",
+   "amountCents": 23000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1o5N",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-28",
+   "amountCents": -303,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyjbV",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-27",
+   "amountCents": 46500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7Ea",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-26",
+   "amountCents": -19500,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa49pA",
+   "accountId": "g-card",
+   "postedDate": "2026-07-26",
+   "amountCents": 19500,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwzz",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-26",
+   "amountCents": -5463,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4Fppozre",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-25",
+   "amountCents": -4932,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyK1V",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-24",
+   "amountCents": -1662,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Qrvap3jlxACWELRZ1bAqFMvvnQRa3GTwwe1DJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-24",
+   "amountCents": -8600,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "ZPrGEmoaQAubad6W5rA4H7rrAyqxdMseel3GD",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-24",
+   "amountCents": -4167,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "eg78Mm9LADtWMBZQx6d5Fg77a9QGrBhrrkgmp",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-22",
+   "amountCents": 15000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRp6R",
+   "accountId": "g-card",
+   "postedDate": "2026-07-22",
+   "amountCents": -2095,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "74dWR9GoZNuqPkDbaz7Xclmmp6VwaDCddpZxR",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-20",
+   "amountCents": 44000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "jG1KL8Dvy6Tqx4wkjrDycrZZbodMGpc66AEaJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "Nlm38r4JzyfpLDyMvGPWHjEExQrMk9CyyK3KR",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-19",
+   "amountCents": -5509,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "PK9dkBPJ3AfgdDWZB1MlfkRRwEzBvefoov1v3",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-19",
+   "amountCents": -335,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BB3DjbEaCJJMoMj",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-18",
+   "amountCents": -453,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44DrxQ",
+   "accountId": "g-card",
+   "postedDate": "2026-07-18",
+   "amountCents": -3124,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM11EZLAdyTZZ3N3j",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-17",
+   "amountCents": -5332,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDDeEKlGxFJJaka5",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4JJjbl7nxF66B1BW",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-16",
+   "amountCents": -1586,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAR5",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-15",
+   "amountCents": 21000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jBja",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-15",
+   "amountCents": -1010,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVme",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-14",
+   "amountCents": -2770,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNyNn",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-13",
+   "amountCents": -1077,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQMp",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-13",
+   "amountCents": 64000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggMEMV",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp747E",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-11",
+   "amountCents": -5492,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dvdZ",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-09",
+   "amountCents": -4235,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJAJB",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp9pJ",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-09",
+   "amountCents": -1007,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99dadb",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-08",
+   "amountCents": -3958,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVGVg",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-08",
+   "amountCents": 13000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1Ql",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-07",
+   "amountCents": -4405,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKpm",
+   "accountId": "g-tax",
+   "postedDate": "2026-07-07",
+   "amountCents": 8000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQEr",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-07",
+   "amountCents": -8000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC883635",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-06",
+   "amountCents": 61500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa494y",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-06",
+   "amountCents": -1621,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRpRx",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-06",
+   "amountCents": -5606,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44DrDG",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-04",
+   "amountCents": -1420,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEJE",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AG6e",
+   "accountId": "g-card",
+   "postedDate": "2026-07-03",
+   "amountCents": -3236,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGAa",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-03",
+   "amountCents": -2391,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663a34",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmqlq5",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-01",
+   "amountCents": 19000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAboby",
+   "accountId": "g-chk",
+   "postedDate": "2026-07-01",
+   "amountCents": -4502,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8PQ",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-30",
+   "amountCents": -4697,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnmp",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-29",
+   "amountCents": -4879,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44lylx",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-29",
+   "amountCents": -1474,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66EREz",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-29",
+   "amountCents": 59000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1o1N",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-26",
+   "amountCents": -24500,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEyn",
+   "accountId": "g-card",
+   "postedDate": "2026-06-26",
+   "amountCents": 24500,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyjyV",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-25",
+   "amountCents": -4251,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4Fppozoe",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-24",
+   "amountCents": -7400,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7aa",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-24",
+   "amountCents": -440,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwnz",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-24",
+   "amountCents": 25000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKyV",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-22",
+   "amountCents": 56500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGAb",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-22",
+   "amountCents": -750,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEJW",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-21",
+   "amountCents": -5121,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmqlq8",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAbobr",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-18",
+   "amountCents": -5376,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8AG",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663a3b",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-17",
+   "amountCents": 17000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ER1e",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-16",
+   "amountCents": -3924,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnLP",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-15",
+   "amountCents": -60000,
+   "merchant": "Internal Revenue Service",
+   "category": "Government & taxes"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44lykp",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-15",
+   "amountCents": 54000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1ona",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-14",
+   "amountCents": -875,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "ol8k1wKvqof3PqgDdyBEfekkrGDMj3uooyj7w",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-14",
+   "amountCents": -5055,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmqlbd",
+   "accountId": "g-card",
+   "postedDate": "2026-06-13",
+   "amountCents": -2631,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "pqEdMWrvKmfxMKX6n13VfMEEzo7ryGTppnwV8",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-13",
+   "amountCents": -481,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "LmnzpqdJKwt1Nkz43aMnFQyyMWvAa7Fkka7pB",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-12",
+   "amountCents": -31000,
+   "merchant": "Toyota Financial Services",
+   "category": "Loan payment"
+  },
+  {
+   "id": "1zKD69oQNBFDMREmK3XefJddG9KmA4FppozeD",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-10",
+   "amountCents": 23000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "MybBgKaJrVHL4AQoydNWIlKKRenJy3CLLyKPN",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-09",
+   "amountCents": 65000,
+   "merchant": "Venmo",
+   "category": "Transfer in"
+  },
+  {
+   "id": "ZPrGEmoaQAubad6W5rA4H7rrAyqxdMseel3Xz",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-09",
+   "amountCents": -1200,
+   "merchant": "Spotify",
+   "category": "Entertainment"
+  },
+  {
+   "id": "74dWR9GoZNuqPkDbaz7Xclmmp6VwaDCddpZn8",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-08",
+   "amountCents": -3919,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Qrvap3jlxACWELRZ1bAqFMvvnQRa3GTwwe17a",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-08",
+   "amountCents": 51500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "eg78Mm9LADtWMBZQx6d5Fg77a9QGrBhrrkg57",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-08",
+   "amountCents": -1460,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "jG1KL8Dvy6Tqx4wkjrDycrZZbodMGpc66AEL6",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-07",
+   "amountCents": -5744,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "Nlm38r4JzyfpLDyMvGPWHjEExQrMk9CyyK35r",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-06",
+   "amountCents": -5519,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "PK9dkBPJ3AfgdDWZB1MlfkRRwEzBvefoov1W7",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-06",
+   "amountCents": -1472,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAbolv",
+   "accountId": "g-card",
+   "postedDate": "2026-06-05",
+   "amountCents": -3679,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663aMm",
+   "accountId": "g-card",
+   "postedDate": "2026-06-04",
+   "amountCents": -2214,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "4xBgnJE17dcP6RDkBeNph5BB3DjbEaCJJMoA8",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-03",
+   "amountCents": 15000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "a14L6mnQgGHLEq6ZBPzAIM11EZLAdyTZZ3NQb",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-03",
+   "amountCents": -1218,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "dojAMmy1W9fr5zZdmNxoIQDDeEKlGxFJJakQq",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-03",
+   "amountCents": -24000,
+   "merchant": "Progressive Insurance",
+   "category": "Services"
+  },
+  {
+   "id": "33zDn98MjxCxakAPlz4df1zzKLWlJBTZZRAn6",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-02",
+   "amountCents": -4135,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Bp1gL3VJGWfa6PnJkvyzt8DDrRzXbxc44jB8y",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-02",
+   "amountCents": -5062,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "xa9ZDQNv4mieM48l9nLVt4JJjbl7nxF66B1Vb",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-02",
+   "amountCents": -842,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGno",
+   "accountId": "g-tax",
+   "postedDate": "2026-06-02",
+   "amountCents": 10000,
+   "merchant": "Transfer from Total Checking",
+   "category": "Transfer in",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "zNRElDjvP1CZJPev1jxbIGaaNpvP9dhllmVL7",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-02",
+   "amountCents": -10000,
+   "merchant": "Transfer to Capital One 360 Tax savings",
+   "category": "Transfer out",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "KbGrAlxJqWfMNDge8byjCZMMvdRa6euRRNyAy",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-01",
+   "amountCents": -4433,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "qKWaJ8zvrofdPr58LDxwFKNNyW8VEGcggME7a",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-01",
+   "amountCents": -125000,
+   "merchant": "Zelle: K. Park (rent)",
+   "category": "Transfer out"
+  },
+  {
+   "id": "rrA47mBvzoCaPzR4pbdEtRaaLG4PQ9c77MQ6A",
+   "accountId": "g-chk",
+   "postedDate": "2026-06-01",
+   "amountCents": 49000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8rg",
+   "accountId": "g-card",
+   "postedDate": "2026-05-30",
+   "amountCents": -4079,
+   "merchant": "Target",
+   "category": "Shopping"
+  },
+  {
+   "id": "lbpzmyw6vofvbPaQLwKEt3EEpGQw4Dhpp74dX",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-30",
+   "amountCents": -5603,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "knLrM8Vv9oFKkNPw5DqEu5yyx6nw91CLLp9db",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-28",
+   "amountCents": -344,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "JnAKw73JlWFZNoKEvj9PI4MMxwvZ56FBBJAgD",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-27",
+   "amountCents": 21000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ERyL",
+   "accountId": "g-card",
+   "postedDate": "2026-05-27",
+   "amountCents": -3194,
+   "merchant": "Amazon",
+   "category": "Shopping"
+  },
+  {
+   "id": "5d31n9WkeafLMvD5o6P7IkNNxX3KAMf55dv7r",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-26",
+   "amountCents": -21000,
+   "merchant": "Capital One payment",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44lyeW",
+   "accountId": "g-card",
+   "postedDate": "2026-05-26",
+   "amountCents": 21000,
+   "merchant": "Payment thank you",
+   "category": "Card payment",
+   "isInternalTransfer": true
+  },
+  {
+   "id": "wdyeR84va1f7MaJwPd5ot5qqXEwDp9CPPVGoZ",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-25",
+   "amountCents": 46500,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "Dgp9ndlJbGtNvLz3kpKWtwQQK35WLbc33Q1aN",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-24",
+   "amountCents": -6200,
+   "merchant": "Venmo",
+   "category": "Transfer out"
+  },
+  {
+   "id": "VdV7ZNMBPmfXpWV7J4DAFmjj73DGKEi99daPy",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-24",
+   "amountCents": -4602,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "6ax1n9ApQ4i59oEnVwQbF5vvZj9DwLC8836Xe",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-23",
+   "amountCents": -5320,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "X4qDbjLx7RuBJgDRe6MAtWkkpdGPvefbbEQnv",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-23",
+   "amountCents": -3914,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "Rzk4wx7qdAFJ41jwWmAKilnngVeE4pCaa49b4",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-22",
+   "amountCents": -1611,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "vxm7g8avdJcjJdMnaoP1sQnnekVzwGFqqRpkk",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-22",
+   "amountCents": -4104,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "9P4gR9bJ1jul5rb963o7U855doGVpjc44DrQa",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-20",
+   "amountCents": 13000,
+   "merchant": "Maplebear Inc payroll",
+   "category": "Income"
+  },
+  {
+   "id": "y4vZk8PwNRuvRNe1VL3EtwbbWXg3VZc44AGXb",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-20",
+   "amountCents": -9500,
+   "merchant": "Nelnet",
+   "category": "Loan payment"
+  },
+  {
+   "id": "bLN9DmbZkoiPkKNjm9BEhbNNVGjel7cmmqlZ8",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-19",
+   "amountCents": -4565,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "mmoBM8lvRwtzxRJAmnkoiZMMVyAmGEuggJEdW",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-19",
+   "amountCents": -2363,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  },
+  {
+   "id": "GW8EnNrJ96s71L4byGQ9tB55qWeM37u663aPb",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-18",
+   "amountCents": -856,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "nyg3R8qvl9Hk9laRNjzyCqKKDWRePbIAAboWr",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-18",
+   "amountCents": 44000,
+   "merchant": "DoorDash payout",
+   "category": "Income"
+  },
+  {
+   "id": "ALMvwBDJAWidpNkXLv7rFnNNEbjlQrc99P8EG",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-17",
+   "amountCents": -1050,
+   "merchant": "Tacos Leo",
+   "category": "Food & drink"
+  },
+  {
+   "id": "E8ogVkqJmWfPoD1QdENxhRxxwvGmakc44lyJp",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-17",
+   "amountCents": -5500,
+   "merchant": "T-Mobile",
+   "category": "Rent & utilities"
+  },
+  {
+   "id": "WaleXP13jAiLDoVqlnAxI9MMdzoVKnT66ERKe",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-17",
+   "amountCents": -4597,
+   "merchant": "Chevron",
+   "category": "Transportation"
+  },
+  {
+   "id": "8Na8J9ngMPCXkK1ojBGJFLqqe51kbMiWWmnjP",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-16",
+   "amountCents": -560,
+   "merchant": "7-Eleven",
+   "category": "Shopping"
+  },
+  {
+   "id": "gEQLMmRon6u9M57rlz4nfx44b8r9GWFEE1oqa",
+   "accountId": "g-chk",
+   "postedDate": "2026-05-16",
+   "amountCents": -2999,
+   "merchant": "Food 4 Less",
+   "category": "Food & drink"
+  }
+ ]
+}

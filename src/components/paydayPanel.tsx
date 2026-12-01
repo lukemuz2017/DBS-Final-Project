@@ -418,6 +418,7 @@ export function SurpriseAlert({ p, update, onSplit }: { p: Profile; update: Upda
 
 const SURPRISE_BY_PERSONA: Record<string, { from: string; amountCents: number }> = {
   freelance: { from: "Venmo: Delgado family (engagement shoot)", amountCents: 240_000 },
+  gig: { from: "Venmo: J. Whitfield (rush edit)", amountCents: 65_000 },
   steady: { from: "Zelle: weekend DJ gig", amountCents: 120_000 },
 };
 

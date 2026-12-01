@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 import type { Account, Transaction } from "../../types";
 import { PERSONA_SOURCES } from "../index";
 import freelance from "./freelance.json";
+import gig from "./gig.json";
 import steady from "./steady.json";
 
-const SNAPSHOTS = { freelance, steady } as unknown as Record<string, { accounts: Account[]; transactions: Transaction[]; personaToday: string }>;
+const SNAPSHOTS = { freelance, gig, steady } as unknown as Record<string, { accounts: Account[]; transactions: Transaction[]; personaToday: string }>;
 
 describe.each(Object.keys(SNAPSHOTS))("Plaid snapshot: %s", (slug) => {
   const p = PERSONA_SOURCES.find((x) => x.slug === slug)!;

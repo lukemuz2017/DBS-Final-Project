@@ -110,6 +110,7 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       ...(p.tax ? [["Estimated Tax Savings", `${p.tax.setAsidePct}%`] as [string, string]] : []),
       ["Clients usually pay", CLIENTS_PAY.find((x) => x.value === r.clientsPay)!.label],
       ["Cushion in checking", CUSHION.find((x) => x.value === String(r.cushionWeeks))!.label],
+      ["Everyday spending", `${usd(p.spending.weeklyMeanCents)}/week${p.spendingFromBank ? " (from your bank)" : ""}`],
       ["Minimum weekly spending", r.minWeeklySpendCents ? usd(r.minWeeklySpendCents) : "Not set"],
     ];
     content = (

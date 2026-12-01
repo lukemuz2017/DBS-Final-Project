@@ -89,7 +89,7 @@ export function InfoTip({ term, tip, children, underline = true }: { term?: Glos
           role="tooltip"
           onPointerEnter={clear}
           onPointerLeave={scheduleHide}
-          className={`absolute z-40 w-72 rounded-xl border border-line bg-surface p-3 text-left text-[13px] font-normal normal-case leading-snug tracking-normal text-ink shadow-xl ${
+          className={`absolute z-40 w-72 rounded-xl border border-line bg-surface p-3 text-left font-sans text-[13px] font-normal normal-case leading-snug tracking-normal text-ink shadow-xl ${
             place.above ? "bottom-full mb-2" : "top-full mt-2"
           } ${place.alignRight ? "right-0" : "left-0"}`}
         >
@@ -97,9 +97,63 @@ export function InfoTip({ term, tip, children, underline = true }: { term?: Glos
             <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="var(--accent-soft)" stroke="currentColor" strokeWidth="1.2" /><path d="M7 6.2v3.6M7 4.1v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
             {entry.title}
           </span>
-          <span className="block text-muted">{entry.body}</span>
+          <TipBody body={entry.body} />
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * A tip's text. Plain strings render as one paragraph. Light structure, for tips that read
+ * better as sections, sums or lists:
+ * - a blank line starts a new section; a short "Label:" opening a section is shown bold above it;
+ * - lines starting "+ ", "− ", "÷ " or "× " are rows of a sum, and "= " is its total;
+ * - lines starting "• " are a list.
+ */
+function TipBody({ body }: { body: ReactNode }) {
+  if (typeof body !== "string" || !body.includes("\n")) return <span className="block text-muted">{body}</span>;
+  return (
+    <span className="block space-y-2.5 text-muted">
+      {body.split("\n\n").map((part, i) => {
+        const m = /^([^:.\n+−÷×=•]{1,28}):\s+([\s\S]*)$/.exec(part);
+        return (
+          <span key={i} className="block">
+            {m && <span className="block font-bold text-ink">{m[1]}</span>}
+            <TipLines text={m ? m[2] : part} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function TipLines({ text }: { text: string }) {
+  const lines = text.split("\n");
+  if (lines.length === 1) return <>{text}</>;
+  // In a sum, an unsigned line (the first term) lines up with the signed rows.
+  const isSum = lines.some((l) => /^[+−÷×=] /.test(l));
+  return (
+    <span className="block space-y-0.5">
+      {lines.map((line, i) => {
+        const op = /^([+−÷×=•]) (.*)$/.exec(line);
+        if (!op) return isSum ? <span key={i} className="grid grid-cols-[1rem_1fr]"><span /><span>{line}</span></span> : <span key={i} className="block">{line}</span>;
+        const [, sign, rest] = op;
+        if (sign === "=") {
+          return (
+            <span key={i} className="mt-1 grid grid-cols-[1rem_1fr] border-t border-line pt-1 font-bold text-ink">
+              <span>=</span>
+              <span>{rest}</span>
+            </span>
+          );
+        }
+        return (
+          <span key={i} className="grid grid-cols-[1rem_1fr]">
+            <span className={sign === "•" ? "" : "font-bold text-ink"}>{sign}</span>
+            <span>{rest}</span>
+          </span>
+        );
+      })}
     </span>
   );
 }

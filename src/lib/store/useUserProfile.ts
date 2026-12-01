@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { forgetAccounts } from "../bank/duplicates";
 import { accountFromRow, accountSettings, transactionFromRow, type BankAccountRow, type BankTransactionRow } from "../bank/rows";
+import { withBankSpending } from "../engine/spending";
 import { addDays } from "../format";
 import { useSupabase } from "../supabase/client";
 import type { Account, Profile, Transaction } from "../types";
@@ -124,7 +125,9 @@ export function useUserProfile(): UserProfileState {
     (fn: (p: Profile) => Profile) => {
       setProfile((prev) => {
         if (!prev) return prev;
-        const next = fn(prev);
+        let next = fn(prev);
+        // A form built from the shown profile carries the bank figure: keep the typed one saved.
+        if (next.spendingFromBank) next = { ...next, spending: prev.spending, spendingFromBank: undefined };
         if (pending.current) clearTimeout(pending.current);
         pending.current = setTimeout(() => void save(next), SAVE_DELAY_MS);
         return next;
@@ -198,8 +201,11 @@ export function useUserProfile(): UserProfileState {
     };
   }, [supabase, update]);
 
+  // Everyday spending comes from the bank once there's enough history; the typed amount is the fallback.
+  const shown = useMemo(() => (profile ? withBankSpending(profile) : null), [profile]);
+
   if (phase === "error") return { status: "error", message: errorMessage, retry: () => { setPhase("loading"); setAttempt((n) => n + 1); } };
   if (phase === "new") return { status: "new", create };
-  if (phase === "ready" && profile) return { status: "ready", store: { profile, update, edited: false, mode: "user", deleteAll, bank }, saveError };
+  if (phase === "ready" && shown) return { status: "ready", store: { profile: shown, update, edited: false, mode: "user", deleteAll, bank }, saveError };
   return { status: "loading" };
 }

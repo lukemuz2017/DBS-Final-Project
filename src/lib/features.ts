@@ -8,4 +8,10 @@ export const FEATURES = {
    * move on to a steady paycheck. Set to true to show the student persona again.
    */
   students: false,
+  /**
+   * The steady-paycheck demo persona (Alex: salaried, 401(k) match) and "A steady paycheck"
+   * in the demo chooser. Parked Dec 1, 2026: the demo focuses on freelance and gig work
+   * (Jordan and Sam). Steady earners can still sign up; set to true to show Alex again.
+   */
+  steadyDemo: false,
 } as const;

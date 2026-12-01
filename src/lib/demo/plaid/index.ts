@@ -4,6 +4,7 @@
 
 import type { Account, Profile, Transaction } from "../../types";
 import freelance from "./freelance.json";
+import gig from "./gig.json";
 import steady from "./steady.json";
 
 export interface PlaidSnapshot {
@@ -15,7 +16,7 @@ export interface PlaidSnapshot {
   transactions: Transaction[];
 }
 
-const SNAPSHOTS: Record<string, PlaidSnapshot> = { freelance, steady } as unknown as Record<string, PlaidSnapshot>;
+const SNAPSHOTS: Record<string, PlaidSnapshot> = { freelance, gig, steady } as unknown as Record<string, PlaidSnapshot>;
 
 export const VIA_PLAID_SANDBOX = "Plaid Sandbox";
 

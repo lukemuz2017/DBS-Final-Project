@@ -26,7 +26,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 loadEnvConfig(ROOT, true, { info: () => {}, error: console.error });
 
 const INSTITUTION = { id: "ins_109508", name: "First Platypus Bank" }; // non-OAuth sandbox bank, as Plaid suggests for custom users
-const PERSONAS = ["freelance", "steady"];
+const PERSONAS = ["freelance", "gig", "steady"];
 const OUT_DIR = join(ROOT, "src/lib/demo/plaid");
 
 const dollars = (cents: number) => cents / 100;
@@ -45,7 +45,16 @@ const TAKES_TRANSACTIONS: Account["type"][] = ["checking", "savings", "credit_ca
 /** The other side of a transfer in the history: the account named in its description ("Transfer to Marcus Tax savings", "Amex payment"). */
 function counterpart(p: Profile, t: Transaction): Account | undefined {
   const text = t.merchant.toLowerCase();
-  return p.accounts.find((a) => a.id !== t.accountId && TAKES_TRANSACTIONS.includes(a.type) && (text.includes(`${a.institution} ${a.name}`.toLowerCase()) || text.includes(a.institution.toLowerCase())));
+  const others = p.accounts.filter((a) => a.id !== t.accountId && TAKES_TRANSACTIONS.includes(a.type));
+  const atBank = (a: Account) => text.includes(a.institution.toLowerCase());
+  // Best first: the full account name ("Capital One 360 Savings"), then a card at that bank
+  // for a "payment" ("Capital One payment"), then the bank alone. With several accounts at
+  // one bank, the bank alone would pick whichever is listed first.
+  return (
+    others.find((a) => text.includes(`${a.institution} ${a.name}`.toLowerCase())) ??
+    (/\bpayment\b/.test(text) ? others.find((a) => a.type === "credit_card" && atBank(a)) : undefined) ??
+    others.find(atBank)
+  );
 }
 
 /** Plaid custom-user config for a persona. Plaid amounts: positive = money out. */
@@ -200,7 +209,9 @@ async function main() {
   try {
     if (process.argv.includes("--probe")) return await probe();
     if (process.argv.includes("--probe-good")) return await probeGood();
-    for (const slug of PERSONAS) await seed(slug);
+    // `npm run seed:plaid -- gig` re-seeds just the personas named; none named: all of them.
+    const only = PERSONAS.filter((s) => process.argv.includes(s));
+    for (const slug of only.length ? only : PERSONAS) await seed(slug);
   } catch (e) {
     console.error("Plaid request failed:", plaidErrorCode(e));
     process.exitCode = 1;

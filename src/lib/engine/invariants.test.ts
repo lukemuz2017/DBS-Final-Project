@@ -82,7 +82,8 @@ describe.each(PROFILES)("money invariants: $name", ({ p }) => {
       if (w.receipt && w.accepted) continue;
       const mine = planMoves.filter((m) => m.id.startsWith("plan-") && m.id.endsWith(`-${w.event.id}`) && !m.id.startsWith("plan-tax-short-"));
       const shown = w.legs.filter((l) => l.kind === "buffer" || l.kind === "retirement" || l.kind === "goals").reduce((s, l) => s + l.amountCents, 0);
-      expect(-mine.reduce((s, m) => s + m.amount.base, 0), `moves for ${w.event.id}`).toBe(shown);
+      // 0 - sum, not -sum: with no moves -0 would fail Object.is against 0 (same exact check).
+      expect(0 - mine.reduce((s, m) => s + m.amount.base, 0), `moves for ${w.event.id}`).toBe(shown);
     }
     // And nothing else: every plan move (whatever its id) belongs to a split shown above, or
     // to a landed payment's checklist (pending-*), or puts back tax not set aside.

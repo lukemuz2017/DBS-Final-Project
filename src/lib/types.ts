@@ -136,6 +136,8 @@ export interface Profile {
   plannedEvents: PlannedEvent[];
   /** Day-to-day debit spending not captured by bills (groceries, coffee, rides). */
   spending: { weeklyMeanCents: number; weeklySdCents: number };
+  /** Set when `spending` was worked out from bank transactions (never saved; the typed amount is the fallback). */
+  spendingFromBank?: { weeks: number };
   tax?: TaxSetup;
   goals: Goal[];
   transactions: Transaction[];

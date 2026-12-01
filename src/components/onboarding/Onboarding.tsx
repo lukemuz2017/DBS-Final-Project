@@ -326,7 +326,7 @@ export function Onboarding() {
                 </>
               )}
             </Section>
-            <Field label="Everyday spending per week, including what you put on cards" hint="Groceries, coffee, rides: everything that isn't a bill above. Don't add your card payment as a bill; it would count the same spending twice.">
+            <Field label="Everyday spending per week, including what you put on cards" hint="Groceries, coffee, rides: everything that isn't a bill above. Once you connect a bank, Runway works this out from your transactions.">
               {(id) => <MoneyInput id={id} value={weeklySpend} onChange={setWeeklySpend} placeholder="150" />}
             </Field>
           </>

@@ -19,7 +19,6 @@ export default function DemoStart() {
           </span>
         </div>
         <h1 className="mt-10 font-display text-4xl font-bold tracking-tight sm:text-5xl">Try Runway with sample data</h1>
-        <p className="mt-2 text-muted">Pick what sounds like you. No account needed; changes stay in this browser.</p>
         <div className="mt-6">
           <DemoChooser basePath="/dashboard" />
         </div>

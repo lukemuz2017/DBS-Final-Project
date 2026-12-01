@@ -4,11 +4,11 @@
 export const GLOSSARY = {
   cashToday: {
     title: "Cash today",
-    body: "Checking plus savings, minus what you owe on cards you pay in full (already spent). Tax savings isn't counted: it's set aside for the IRS. Investments, retirement accounts and loans aren't counted, because you can't (or shouldn't) spend them this week.",
+    body: "+ Checking\n+ Savings (emergency fund, goals, general)\n− Owed on cards you pay in full (already spent)\n= Cash today\n\nNot counted: Tax savings (set aside for the IRS), investments, retirement accounts and loans: you can't (or shouldn't) spend them this week.",
   },
   runway: {
     title: "Cash Runway",
-    body: "How many weeks your cash would last if no more money came in. It divides cash today by your weekly burn: essential bills plus typical everyday spending. The target comes from your profile; the usual advice is 3–6 months. Money in your tax savings account isn't counted: it's set aside for taxes. Neither is what you owe on cards you pay in full: it's already spent.",
+    body: "How many weeks your cash would last if no more money came in.\n\nCash today\n÷ Weekly burn (essential bills + usual everyday spending)\n= Weeks of Cash Runway\n\nTarget: Set in Money rules. The usual advice is 3–6 months.",
   },
   burn: {
     title: "Weekly burn",
@@ -16,7 +16,7 @@ export const GLOSSARY = {
   },
   nextIn: {
     title: "Next money in",
-    body: "The next payment Runway expects in the expected case. Income you've marked “not counted yet” is skipped until it's confirmed.",
+    body: "The next payment Runway expects, in the expected case.",
   },
   nextBill: {
     title: "Next big bill",
@@ -28,7 +28,7 @@ export const GLOSSARY = {
   },
   likely: {
     title: "Expected case",
-    body: "Everything arrives on its expected date at its expected amount. Income marked “not counted yet” is left out.",
+    body: "Everything arrives on its expected date at its expected amount.",
   },
   cautious: {
     title: "Low case",
@@ -40,27 +40,27 @@ export const GLOSSARY = {
   },
   range: {
     title: "The range",
-    body: "From the low case to the high case. The low case has every Likely payment at its latest date and lowest amount, and everyday spending a bit above your average; the high case is the opposite. It widens the further out you look and around payments that could arrive late.",
+    body: "Low case: Every Likely payment at its latest date and lowest amount, and everyday spending a bit above your average.\n\nHigh case: The opposite: income early and high, spending low.\n\nThe band widens the further out you look and around payments that could arrive late.",
   },
   otherExpenses: {
     title: "Other expenses (est.)",
-    body: "Everything you buy that isn't a scheduled bill or plan, whether you pay by debit or credit card: groceries, coffee, rides and other day-to-day spending. Card payments aren't counted again: they just move money to the card. It's this week's total, estimated from your recent spending, and runs higher in the low case.",
+    body: "Counted: Everything you buy that isn't a bill or a planned one-off, by debit or card: groceries, gas, coffee, rides.\n\nNot counted: Bills, one-off plans, and card payments (they just move money to the card).\n\nHow it's estimated: Your weekly average from recent spending (worked out from your bank once one is connected). It runs higher in the low case.",
   },
   payYourself: {
     title: "Pay yourself",
-    body: "Irregular income works best with a steady paycheck you give yourself. This is the most you can spend each week on everyday things (groceries, going out, rides) while checking and savings stay above a one-week cushion for the next 12 weeks, even in the low case. Bills, taxes and planned expenses are already covered.",
+    body: "A steady weekly amount to spend from irregular income.\n\nHow it's figured: The most you can spend each week on everyday things while checking stays above your cushion for the next 12 weeks, in the low case (the expected case if all your income is Certain).\n\nAlready covered: Bills, taxes, planned expenses and the Payday Plan's moves.",
   },
   windfall: {
     title: "Payday Plan",
-    body: "A plan for each upcoming client payment. Tax set-aside comes first, because no one withholds it for you. Then: what the next weeks need, a buffer top-up if your runway is below target, retirement (if the expected case can afford it), and whatever the low case says is truly yours to spend.",
+    body: "A split for each upcoming client payment, in your order (Money rules → Payment Preferences). Each step takes up to its amount:\n• Tax set-aside: no one withholds it for you\n• Bills & everyday spending: what checking needs in the low case\n• Emergency fund: when Cash Runway is under target\n• Retirement: if the expected case can afford it\n• Goals: up to each month's pace\n\nExtra: Whatever's left stays in checking.",
   },
   splitOrder: {
     title: "Payment Preferences",
-    body: "Each client payment fills these steps from the top, each up to its amount. When a payment can't cover them all, the steps below wait for the next one. Whatever's left stays in checking. Your savings style sets a starting order and amounts; drag or edit to make it yours. Splits you've accepted keep their amounts.",
+    body: "How it works: Each client payment fills these steps from the top, each up to its amount. When a payment runs out, the steps below wait for the next one. Whatever's left stays in checking.\n\nYour order: Your savings style sets a starting order and amounts; drag or edit to make it yours. Splits you've accepted keep their amounts.",
   },
   monthlyCashFlow: {
     title: "Monthly cash flow",
-    body: "Projected: an average month over the next 12 weeks, in the expected case, with income after the tax set-aside on untaxed income. Historical: what actually came in and went out over the last 6 months, from your bank transactions, with income after estimated tax paid.",
+    body: "Projected: An average month over the next 12 weeks, in the expected case. Income is after the tax set-aside on untaxed income.\n\nHistorical: What actually came in and went out over the last 6 months, from your bank transactions. Income is after estimated tax paid.",
   },
   moneyRules: {
     title: "Money rules",
@@ -76,15 +76,15 @@ export const GLOSSARY = {
   },
   retirementOutlook: {
     title: "Long-term outlook",
-    body: "Where saving at today's rate leads, in today's dollars. Returns after inflation: 3% a year in the low case, 5% expected, 7% high. “Need” assumes you'll want about 80% of today's income each year, Social Security covers about 40% from 67, and savings can pay out about 4% a year (so 25x the gap). Retiring before 67 means savings also cover the years until Social Security starts. Rough rules of thumb for planning, not investment advice.",
+    body: "Where saving at today's rate leads, in today's dollars.\n\nReturns after inflation: Low 3% · Expected 5% · High 7% a year.\n\n“Need”: About 80% of today's income each year. Social Security covers about 40% from 67, and savings can pay out about 4% a year, so you need 25× the gap. Retiring before 67 means savings also cover the years until Social Security starts.\n\nRough rules of thumb for planning, not investment advice.",
   },
   retirementSelf: {
     title: "Retirement without an employer",
-    body: "Freelancers can open their own plan. A SEP IRA lets you put in about 20% of net self-employment profit (up to $72,000 in 2026). A Solo 401(k) adds up to $24,500 on top, which helps at lower incomes. Both lower this year's taxes.",
+    body: "Freelancers can open their own plan. Both lower this year's taxes.\n\nSEP IRA: About 20% of net self-employment profit, up to $72,000 in 2026.\n\nSolo 401(k): Adds up to $24,500 on top, which helps at lower incomes.",
   },
   soloVsSep: {
     title: "Solo 401(k) vs SEP IRA",
-    body: "Both are for the self-employed. A Solo 401(k) lets you contribute as the employee (up to $24,500) and the employer (about 20% of profit), so it allows more at the same income, but takes a little more paperwork. A SEP IRA is simpler. Compare with a tax professional.",
+    body: "Both are for the self-employed.\n\nSolo 401(k): You contribute as the employee (up to $24,500) and the employer (about 20% of profit), so it allows more at the same income. A little more paperwork.\n\nSEP IRA: Simpler: about 20% of profit.\n\nCompare with a tax professional.",
   },
   retirementEmployer: {
     title: "Workplace 401(k)",
@@ -108,15 +108,15 @@ export const GLOSSARY = {
   },
   checklistHelp: {
     title: "The Checklist",
-    body: "Payday Plan splits you accepted. Waiting for payment: the money hasn't arrived. Ready to move: it landed, so make the moves at your bank and tick them off (or skip one; the money stays in checking). Until you do, the forecast assumes you make them tomorrow. Runway never moves money itself.",
+    body: "Payday Plan splits you accepted, until the moves are made.\n\nWaiting for payment: The money hasn't arrived yet.\n\nReady to move: It landed. Make the moves at your bank and tick them off, or skip one (the money stays in checking). Until you do, the forecast assumes you make them tomorrow.\n\nDone: Moves made in the last 30 days.\n\nRunway never moves money itself.",
   },
   forecastHelp: {
     title: "Reading the Cash Forecast",
-    body: "Each tile is one week: T+1W is next week, T+12W is twelve weeks out. The number is the lowest your balance gets that week, in the expected case. A dot means the week needs attention; hover it for what to do, or click it for the full breakdown. In the chart, the line is the expected case and the shaded band runs from a low case (income late, bills high) to a high case. “Checking” tracks the account bills come out of; “Checking + savings” shows your whole cash cushion. Investments and retirement accounts are never counted.",
+    body: "Each tile is one week: T+1W is next week, T+12W is twelve weeks out. The number is the lowest your balance gets that week, in the expected case. In the chart, the line is the expected case and the shaded band runs from a low case (income late, bills high) to a high case.",
   },
   goalsHelp: {
     title: "Reading Goals",
-    body: "Each goal shows what's saved, a timeline from today to your target date with where your current pace lands (shaded when that's late), what's planned per month and what's needed to make the date. Planned is a projection: the Payday Plan's moves into the goal's account over the next 12 weeks (suggested and accepted) plus recurring transfers, so it assumes you follow the plan. Goals without their own account use the amounts you entered.",
+    body: "Saved: What's in the goal's account (or what you entered).\n\nTimeline: Today → your target date, with where your current pace lands (shaded when that's late).\n\nPlanned: Per month over the next 12 weeks: the Payday Plan's moves into the goal's account plus recurring transfers. It assumes you follow the plan.\n\nNeeded: Per month to reach the target by its date.",
   },
   whyPinches: {
     title: "Why it pinches",

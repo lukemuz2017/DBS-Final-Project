@@ -1,4 +1,4 @@
-// Demo persona: post-production coordinator in Koreatown, Los Angeles. Spent
+// Demo persona (parked behind FEATURES.steadyDemo): post-production coordinator in Koreatown, Los Angeles. Spent
 // about three years on gig work (delivery driving, freelance video editing) and
 // went salaried in July 2026. Still picks up the odd editing job. All data is invented.
 
@@ -11,8 +11,8 @@ const TODAY = "2026-11-13";
 
 export const steady: Profile = {
   slug: "steady",
-  name: "Sam Okafor",
-  initials: "SO",
+  name: "Alex Moreno",
+  initials: "AM",
   role: "Post-production coordinator",
   city: "Los Angeles",
   neighborhood: "Koreatown",

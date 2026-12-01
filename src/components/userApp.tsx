@@ -169,7 +169,7 @@ export function PreviewChooser() {
           <AccountButton />
         </div>
         <h1 className="mt-10 font-display text-4xl font-bold tracking-tight">Preview with sample data</h1>
-        <p className="mt-2 text-muted">Pick what sounds like you. Nothing here is saved.</p>
+        <p className="mt-2 text-muted">Nothing here is saved.</p>
         <div className="mt-6"><DemoChooser basePath="/app/preview" /></div>
         <p className="mt-4 text-sm"><Link href="/app" className="font-bold text-accent-strong underline decoration-accent/40 underline-offset-4">Back to my data</Link></p>
       </div>

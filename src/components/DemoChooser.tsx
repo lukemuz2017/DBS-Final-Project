@@ -2,47 +2,41 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { DEMO_PROFILES } from "@/lib/demo";
-import { STYLES } from "@/lib/engine/rules";
 import type { Profile, SavingsStyle } from "@/lib/types";
-import { Segmented } from "./edit/fields";
 
-// Pick a demo by describing yourself (how you earn, how hard you save) instead of
-// picking a person. The demo then opens on the matching profile with that savings style.
+// Pick a demo person: one tile each, a short line on their situation. The savings style
+// is changed inside the demo (Account Details → Money rules), not here.
 
-const EARN: { value: "freelance" | "steady"; label: string }[] = [
-  { value: "freelance", label: "Freelance or gig work" },
-  { value: "steady", label: "A steady paycheck" },
-];
-const STYLE_OPTIONS = (Object.keys(STYLES) as SavingsStyle[]).map((k) => ({ value: k, label: STYLES[k].label }));
+const SHORT: Record<string, string> = {
+  freelance: "Seasonal client work. Wedding season just ended; winter runs on smaller jobs and slow invoices.",
+  gig: "Gig apps pay every week, never the same amount. Most months it's just enough.",
+  steady: "Salaried after years of gig work, building savings.",
+  student: "MBA student living on loans and a summer internship.",
+};
 
 /** `basePath`: where demos live, e.g. "/dashboard" or "/app/preview". */
 export function DemoChooser({ basePath }: { basePath: string }) {
-  const hrefFor = (slug: string, style: SavingsStyle) => `${basePath}/${slug}?style=${style}`;
-  const [earn, setEarn] = useState<"freelance" | "steady">("freelance");
-  const [style, setStyle] = useState<SavingsStyle>("balanced");
-  const persona = DEMO_PROFILES.find((p) => p.profileType === earn) ?? DEMO_PROFILES[0];
   return (
-    <div className="card p-6 sm:p-8">
-      <div className="space-y-5">
-        <div>
-          <div className="text-sm font-bold">How do you earn?</div>
-          <div className="mt-2"><Segmented label="How do you earn?" value={earn} onChange={setEarn} options={EARN} /></div>
-        </div>
-        <div>
-          <div className="text-sm font-bold">How hard do you want to save?</div>
-          <div className="mt-2"><Segmented label="How hard do you want to save?" value={style} onChange={setStyle} options={STYLE_OPTIONS} /></div>
-        </div>
-      </div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-        <p className="text-sm text-muted">
-          You&apos;ll see <strong className="text-ink">{persona.name.split(" ")[0]}</strong>, {persona.role.toLowerCase()} in {persona.city}.
-        </p>
-        <Link href={hrefFor(persona.slug, style)} className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-strong">
-          Show me the demo
+    <div className="grid gap-4 sm:grid-cols-2">
+      {DEMO_PROFILES.map((p) => (
+        <Link
+          key={p.slug}
+          href={`${basePath}/${p.slug}`}
+          className="card group flex flex-col gap-3 p-6 transition hover:-translate-y-0.5 hover:ring-2 hover:ring-accent/40"
+        >
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft font-bold text-accent-strong">{p.initials}</span>
+            <div>
+              <div className="font-display text-xl font-bold">{p.name.split(" ")[0]}</div>
+              <div className="text-sm text-muted">{p.role} · {p.city}</div>
+            </div>
+          </div>
+          <p className="text-sm">{SHORT[p.slug] ?? p.blurb}</p>
+          <span className="mt-auto text-sm font-bold text-accent-strong group-hover:underline">Show me {p.name.split(" ")[0]}&apos;s demo →</span>
         </Link>
-      </div>
+      ))}
     </div>
   );
 }
