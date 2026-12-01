@@ -2,10 +2,20 @@
 
 import { useState, type FormEvent } from "react";
 import { centsToInput, parseDollars } from "@/lib/edit";
-import { rulesOf, STYLES } from "@/lib/engine/rules";
-import { usd } from "@/lib/format";
-import type { MoneyRules, Profile, SavingsStyle } from "@/lib/types";
-import { Field, FormActions, Heading, MoneyInput, Segmented } from "./fields";
+import { payTaxesOf, rulesOf, STYLES } from "@/lib/engine/rules";
+import { estimatedTaxPeriod } from "@/lib/engine/taxPeriods";
+import { fmtDate, usd } from "@/lib/format";
+import { GLOSSARY } from "@/lib/glossary";
+import type { MoneyRules, Profile, SavingsStyle, TaxSetup } from "@/lib/types";
+import { PAY_TAXES } from "./forms";
+import { Field, FormActions, Heading, inputCls, MoneyInput, Segmented } from "./fields";
+
+export const RUNWAY_TARGETS: { value: string; label: string }[] = [
+  { value: "13", label: "3 months (13 weeks)" },
+  { value: "17", label: "4 months (17 weeks)" },
+  { value: "26", label: "6 months (26 weeks)" },
+  { value: "39", label: "9 months (39 weeks)" },
+];
 
 // Money rules: the user's cash-flow policy. Shared by Account Details and signup.
 
@@ -46,27 +56,102 @@ export function StylePicker({ value, onChange, taxPct }: { value: SavingsStyle; 
   );
 }
 
-export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (rules: MoneyRules) => void; onCancel: () => void }) {
+export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Profile) => void; onCancel: () => void }) {
   const r = rulesOf(p);
   const [style, setStyle] = useState<SavingsStyle>(r.savingsStyle);
+  const [target, setTarget] = useState(String(p.runwayTargetWeeks));
+  const [conf, setConf] = useState<"80" | "90">(String(p.rangeConfidence) as "80" | "90");
   const [clientsPay, setClientsPay] = useState(r.clientsPay);
   const [cushion, setCushion] = useState(String(r.cushionWeeks) as "0.5" | "1" | "2");
   const [minSpend, setMinSpend] = useState(r.minWeeklySpendCents ? centsToInput(r.minWeeklySpendCents) : "");
+  const [payTaxes, setPayTaxes] = useState(payTaxesOf(p));
+  const taxOn = payTaxes !== "withheld";
+  const [taxPct, setTaxPct] = useState(String(p.tax?.setAsidePct ?? 30));
+  const [taxReceived, setTaxReceived] = useState(centsToInput(p.tax?.receivedThisPeriodCents ?? 0));
+  const reserves = p.accounts.filter((a) => a.tier === "reserve");
+  const [taxAccount, setTaxAccount] = useState(p.tax?.reserveAccountId ?? reserves[0]?.id ?? "");
   const [error, setError] = useState("");
+  const period = estimatedTaxPeriod(p.tax?.periodEnd ?? p.today);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const min = parseDollars(minSpend || "0");
     if (min === null || min < 0) return setError("Minimum weekly spending should be a dollar amount.");
-    onSave({ ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"], minWeeklySpendCents: min });
+    const pct = Number(taxPct);
+    const received = parseDollars(taxReceived || "0");
+    if (taxOn && (!Number.isFinite(pct) || pct < 0 || pct > 60)) return setError("Tax savings should be between 0% and 60%.");
+    if (taxOn && (received === null || received < 0)) return setError("Untaxed income received should be a dollar amount.");
+    const now = estimatedTaxPeriod(p.today);
+    const tax: TaxSetup | undefined = taxOn
+      ? {
+          setAsidePct: pct,
+          receivedThisPeriodCents: received ?? 0,
+          periodLabel: p.tax?.periodLabel ?? now.periodLabel,
+          periodEnd: p.tax?.periodEnd ?? now.periodEnd,
+          dueDate: p.tax?.dueDate ?? now.dueDate,
+          reserveAccountId: taxAccount || undefined,
+          note: p.tax?.note ?? "Federal (and state, if your state has income tax) estimated tax for this period. The set-aside rate is a rule of thumb; your real bill depends on your full-year income.",
+        }
+      : undefined;
+    onSave({
+      ...p,
+      runwayTargetWeeks: Number(target),
+      rangeConfidence: Number(conf) as 80 | 90,
+      payTaxes,
+      tax,
+      rules: { ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"], minWeeklySpendCents: min },
+    });
   }
 
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="space-y-2">
         <Heading hint="The Payday Plan only moves money checking can spare. Push hard pauses itself when cash gets tight.">Savings style</Heading>
-        <StylePicker value={style} onChange={setStyle} taxPct={p.tax?.setAsidePct ?? 0} />
+        <StylePicker value={style} onChange={setStyle} taxPct={taxOn ? Number(taxPct) || 0 : 0} />
       </div>
+      <Field label="Runway target" hint="How long your cash should last if income stopped. The usual guidance is 3–6 months; freelancers often aim for 6.">
+        {(id) => (
+          <select id={id} className={inputCls} value={target} onChange={(e) => setTarget(e.target.value)}>
+            {RUNWAY_TARGETS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        )}
+      </Field>
+      <div className="space-y-2">
+        <Heading hint={GLOSSARY.lowCaseSpending.body}>Spending confidence</Heading>
+        <Segmented label="Spending confidence" value={conf} onChange={setConf} options={[{ value: "80", label: "Standard" }, { value: "90", label: "Cautious" }]} />
+      </div>
+
+      <div className="space-y-3 rounded-xl bg-[#faf6ef] p-4 ring-1 ring-line">
+        <div className="space-y-2">
+          <Heading hint={taxOn ? "Runway sets aside tax from untaxed income and reminds you of quarterly estimated-tax due dates." : "Your employer withholds tax, so there's nothing to set aside."}>Are taxes taken out of your pay?</Heading>
+          <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />
+        </div>
+        {taxOn && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Estimated tax savings" hint="Share of untaxed income">
+              {(id) => (
+                <div className="relative">
+                  <input id={id} inputMode="decimal" className={`${inputCls} pr-7`} value={taxPct} onChange={(e) => setTaxPct(e.target.value)} />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
+                </div>
+              )}
+            </Field>
+            <Field label="Untaxed income so far" hint={`Received since ${fmtDate(period.periodStart)}`}>
+              {(id) => <MoneyInput id={id} value={taxReceived} onChange={setTaxReceived} />}
+            </Field>
+            {reserves.length > 0 && (
+              <Field label="Tax money is kept in">
+                {(id) => (
+                  <select id={id} className={inputCls} value={taxAccount} onChange={(e) => setTaxAccount(e.target.value)}>
+                    {reserves.map((a) => <option key={a.id} value={a.id}>{a.institution} {a.name}</option>)}
+                  </select>
+                )}
+              </Field>
+            )}
+          </div>
+        )}
+      </div>
+
       <Field label="Clients usually pay">{() => <Segmented label="Clients usually pay" value={clientsPay} onChange={setClientsPay} options={CLIENTS_PAY} />}</Field>
       <Field label="Keep in checking as a cushion">{() => <Segmented label="Cushion" value={cushion} onChange={setCushion} options={CUSHION} />}</Field>
       <Field label="Minimum weekly spending" hint="Groceries, transit and the basics. Pay yourself warns if it can't cover this.">

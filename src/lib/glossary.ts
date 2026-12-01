@@ -32,11 +32,11 @@ export const GLOSSARY = {
   },
   cautious: {
     title: "Low case",
-    body: "A careful “if things go a bit wrong” view, not the worst case: income comes at its latest likely date and at the low end, maybe-income isn't counted, bills run high, and spending runs above average.",
+    body: "A careful “if things go a bit wrong” view, not the worst case: income comes at its latest likely date and at the low end, bills run high, and spending runs above average.",
   },
   good: {
     title: "High case",
-    body: "Things go a bit right: income comes early and at the high end, maybe-income is counted, and bills and spending run low.",
+    body: "Things go a bit right: income comes early and at the high end, and bills and spending run low.",
   },
   range: {
     title: "The range",
@@ -58,9 +58,13 @@ export const GLOSSARY = {
     title: "Payment Preferences",
     body: "Each client payment fills these steps from the top, each up to its amount. When a payment can't cover them all, the steps below wait for the next one. Whatever's left stays in checking. Your savings style sets a starting order and amounts; drag or edit to make it yours. Splits you've accepted keep their amounts.",
   },
+  monthlyCashFlow: {
+    title: "Monthly cash flow",
+    body: "Projected: an average month over the next 12 weeks, in the expected case, with income after the tax set-aside on untaxed income. Historical: what actually came in and went out over the last 6 months, from your bank transactions, with income after estimated tax paid.",
+  },
   moneyRules: {
     title: "Money rules",
-    body: "Your cash-flow policy: how hard the Payday Plan saves, how much cushion stays in checking, and how predictable your income is. Runway only moves money checking can spare, and Push hard pauses itself when cash gets tight. Planning settings, not financial advice.",
+    body: "Your cash-flow policy: how hard the Payday Plan saves, your Cash Runway target, taxes, retirement, and how much cushion stays in checking. Runway only moves money checking can spare, and Push hard pauses itself when cash gets tight. Planning settings, not financial advice.",
   },
   plaidSandbox: {
     title: "Bank data from Plaid",

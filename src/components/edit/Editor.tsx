@@ -8,6 +8,7 @@ import { Drawer } from "./Drawer";
 import { incomeDefaults } from "@/lib/engine/rules";
 import { AccountForm, BillForm, EventForm, GoalForm, IncomeForm, ProfileForm } from "./forms";
 import { RulesForm } from "./RulesForm";
+import { RetirementForm } from "./RetirementForm";
 import { AddAccountForm, type AddAccountPreset } from "./AddAccountForm";
 
 // One place that knows how to open and save every editor, shared by the
@@ -22,7 +23,8 @@ export type Editing =
   | { kind: "account"; id: string }
   | { kind: "connect" }
   | { kind: "addAccount"; preset?: AddAccountPreset }
-  | { kind: "rules" };
+  | { kind: "rules" }
+  | { kind: "retirement" };
 
 function upsert<T extends { id: string }>(list: T[], item: T): T[] {
   return list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -38,9 +40,11 @@ export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => v
 
   let drawer: { title: string; subtitle?: string; body: ReactNode } | null = null;
   if (editing?.kind === "profile") {
-    drawer = { title: "Profile & settings", body: <ProfileForm p={p} onCancel={close} onSave={(np) => save(() => np)} /> };
+    drawer = { title: "Profile", body: <ProfileForm p={p} onCancel={close} onSave={(np) => save(() => np)} /> };
   } else if (editing?.kind === "rules") {
-    drawer = { title: "Money rules", body: <RulesForm p={p} onCancel={close} onSave={(rules) => save((q) => ({ ...q, rules }))} /> };
+    drawer = { title: "Money rules", body: <RulesForm p={p} onCancel={close} onSave={(np) => save(() => np)} /> };
+  } else if (editing?.kind === "retirement") {
+    drawer = { title: "Retirement", body: <RetirementForm p={p} onCancel={close} onSave={(r) => save((q) => ({ ...q, retirement: r }))} /> };
   } else if (editing?.kind === "income") {
     const s = p.incomeStreams.find((x) => x.id === editing.id);
     drawer = {

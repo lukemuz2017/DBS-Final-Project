@@ -116,7 +116,9 @@ const CONF = { certain: { t: "Certain", tone: "accent", term: "certain" }, likel
 
 export function IncomeCard({ p, onEdit, limit = true }: { p: Profile; onEdit?: (id?: string) => void; limit?: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded || !limit ? p.incomeStreams : p.incomeStreams.slice(0, PREVIEW);
+  // Soonest next payment first; sources with nothing coming go last.
+  const streams = [...p.incomeStreams].sort((a, b) => (upcomingPayments(p, a)[0]?.expectedDate ?? "9999").localeCompare(upcomingPayments(p, b)[0]?.expectedDate ?? "9999"));
+  const shown = expanded || !limit ? streams : streams.slice(0, PREVIEW);
   return (
     <Card
       title="Income Sources"
@@ -146,11 +148,16 @@ export function IncomeCard({ p, onEdit, limit = true }: { p: Profile; onEdit?: (
 }
 
 /** The next payment still expected from this source (not landed, not past its latest date), and how many more. */
-function NextPayment({ p, s }: { p: Profile; s: IncomeStream }) {
+/** A source's payments still to come (not yet received), soonest first. */
+function upcomingPayments(p: Profile, s: IncomeStream) {
   const received = receivedKeys(p);
-  const upcoming = s.payments
+  return s.payments
     .filter((x) => !received.has(paymentKey(s.id, x.expectedDate)) && (x.latestDate ?? x.expectedDate) >= p.today)
     .sort((a, b) => (a.expectedDate < b.expectedDate ? -1 : 1));
+}
+
+function NextPayment({ p, s }: { p: Profile; s: IncomeStream }) {
+  const upcoming = upcomingPayments(p, s);
   if (upcoming.length === 0) return null;
   const [next, ...rest] = upcoming;
   return (

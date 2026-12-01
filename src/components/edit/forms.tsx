@@ -2,18 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { FEATURES } from "@/lib/features";
-import { payTaxesOf } from "@/lib/engine/rules";
-import { estimatedTaxPeriod } from "@/lib/engine/taxPeriods";
 import { centsToInput, newId, parseDollars, repeatPayments, summarizeStream, type RepeatCadence } from "@/lib/edit";
 import { addDays, daysBetween, toDate, usd } from "@/lib/format";
-import type { Account, Confidence, Goal, IncomeStream, PlannedEvent, Profile, ProfileType, RecurringBill, TaxSetup, Tier } from "@/lib/types";
+import type { Account, Confidence, Goal, IncomeStream, PlannedEvent, Profile, ProfileType, RecurringBill, Tier } from "@/lib/types";
 import { Button, Check, Field, FormActions, Heading, inputCls, MoneyInput, Segmented } from "./fields";
-import { GLOSSARY } from "@/lib/glossary";
 
 type Done = { onCancel: () => void };
 
 // ---------------------------------------------------------------------------
-// Profile & settings
+// Profile
 
 const TYPE_HELP: Record<ProfileType, string> = {
   freelance: "Turns on estimated-tax tracking and puts client income and quarterly taxes first.",
@@ -32,36 +29,20 @@ export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave
   const [role, setRole] = useState(p.role);
   const [neighborhood, setNeighborhood] = useState(p.neighborhood);
   const [city, setCity] = useState(p.city);
+  const [birthYear, setBirthYear] = useState(p.birthYear ? String(p.birthYear) : "");
+  const [retireAt, setRetireAt] = useState(String(p.retirement?.retirementAge ?? 67));
   const [type, setType] = useState<ProfileType>(p.profileType);
-  const [target, setTarget] = useState(String(p.runwayTargetWeeks));
-  const [conf, setConf] = useState<"80" | "90">(String(p.rangeConfidence) as "80" | "90");
-  const [payTaxes, setPayTaxes] = useState(payTaxesOf(p));
-  const taxOn = payTaxes !== "withheld";
-  const [taxPct, setTaxPct] = useState(String(p.tax?.setAsidePct ?? 30));
-  const [taxReceived, setTaxReceived] = useState(centsToInput(p.tax?.receivedThisPeriodCents ?? 0));
-  const reserves = p.accounts.filter((a) => a.tier === "reserve");
-  const [taxAccount, setTaxAccount] = useState(p.tax?.reserveAccountId ?? reserves[0]?.id ?? "");
   const [error, setError] = useState("");
+  const thisYear = Number(p.today.slice(0, 4));
+  const hasRetirement = !!p.retirement && p.retirement.plan !== "none";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const pct = Number(taxPct);
-    const received = parseDollars(taxReceived || "0");
     if (!name.trim()) return setError("Add a name.");
-    if (taxOn && (!Number.isFinite(pct) || pct < 0 || pct > 60)) return setError("Tax set-aside should be between 0% and 60%.");
-    if (taxOn && (received === null || received < 0)) return setError("Untaxed income received should be a dollar amount.");
-    const period = estimatedTaxPeriod(p.today);
-    const tax: TaxSetup | undefined = taxOn
-      ? {
-          setAsidePct: pct,
-          receivedThisPeriodCents: received ?? 0,
-          periodLabel: p.tax?.periodLabel ?? period.periodLabel,
-          periodEnd: p.tax?.periodEnd ?? period.periodEnd,
-          dueDate: p.tax?.dueDate ?? period.dueDate,
-          reserveAccountId: taxAccount || undefined,
-          note: p.tax?.note ?? "Federal (and state, if your state has income tax) estimated tax for this period. The set-aside rate is a rule of thumb; your real bill depends on your full-year income.",
-        }
-      : undefined;
+    const year = Number(birthYear);
+    if (birthYear && (!/^\d{4}$/.test(birthYear) || year < 1920 || year > thisYear - 14)) return setError("Birth year should look like 1994.");
+    const retire = Number(retireAt);
+    if (hasRetirement && (!Number.isInteger(retire) || retire < 50 || retire > 75)) return setError("Retirement age should be between 50 and 75.");
     onSave({
       ...p,
       name: name.trim(),
@@ -69,11 +50,9 @@ export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave
       role: role.trim(),
       neighborhood: neighborhood.trim(),
       city: city.trim(),
+      birthYear: birthYear ? year : undefined,
       profileType: type,
-      runwayTargetWeeks: Number(target),
-      rangeConfidence: Number(conf) as 80 | 90,
-      payTaxes,
-      tax,
+      retirement: hasRetirement ? { ...p.retirement!, retirementAge: retire } : p.retirement,
     });
   }
 
@@ -84,58 +63,19 @@ export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave
         <Field label="What you do">{(id) => <input id={id} className={inputCls} value={role} onChange={(e) => setRole(e.target.value)} />}</Field>
         <Field label="Neighborhood">{(id) => <input id={id} className={inputCls} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />}</Field>
         <Field label="City">{(id) => <input id={id} className={inputCls} value={city} onChange={(e) => setCity(e.target.value)} />}</Field>
+        <Field label="Birth year" hint="Only the year: it sets your retirement outlook.">
+          {(id) => <input id={id} className={inputCls} inputMode="numeric" value={birthYear} placeholder="1994" onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, "").slice(0, 4))} />}
+        </Field>
+        {hasRetirement && (
+          <Field label="Plan to retire at" hint="The age your retirement outlook plans for. Full Social Security starts at 67.">
+            {(id) => <input id={id} className={inputCls} inputMode="numeric" value={retireAt} onChange={(e) => setRetireAt(e.target.value.replace(/\D/g, "").slice(0, 2))} />}
+          </Field>
+        )}
       </div>
 
       <div className="space-y-2">
         <Heading hint={`${TYPE_HELP[type]} This only changes what you see first; you can switch any time.`}>How you get paid</Heading>
         <Segmented label="Profile type" value={type} onChange={setType} options={[{ value: "freelance", label: "Freelance" }, ...(FEATURES.students || p.profileType === "student" ? [{ value: "student" as const, label: "Student" }] : []), { value: "steady", label: "Steady paycheck" }]} />
-      </div>
-
-      <Field label="Runway target" hint="How long your cash should last if income stopped. The usual guidance is 3–6 months; freelancers often aim for 6.">
-        {(id) => (
-          <select id={id} className={inputCls} value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="13">3 months (13 weeks)</option>
-            <option value="17">4 months (17 weeks)</option>
-            <option value="26">6 months (26 weeks)</option>
-            <option value="39">9 months (39 weeks)</option>
-          </select>
-        )}
-      </Field>
-
-      <div className="space-y-2">
-        <Heading hint={GLOSSARY.lowCaseSpending.body}>Spending confidence</Heading>
-        <Segmented label="Spending confidence" value={conf} onChange={setConf} options={[{ value: "80", label: "Standard" }, { value: "90", label: "Cautious" }]} />
-      </div>
-
-      <div className="space-y-3 rounded-xl bg-[#faf6ef] p-4 ring-1 ring-line">
-        <div className="space-y-2">
-          <Heading hint={taxOn ? "Runway sets aside tax from untaxed income and reminds you of quarterly estimated-tax due dates." : "Your employer withholds tax, so there's nothing to set aside."}>Are taxes taken out of your pay?</Heading>
-          <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />
-        </div>
-        {taxOn && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Set aside" hint="Share of untaxed income">
-              {(id) => (
-                <div className="relative">
-                  <input id={id} inputMode="decimal" className={`${inputCls} pr-7`} value={taxPct} onChange={(e) => setTaxPct(e.target.value)} />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
-                </div>
-              )}
-            </Field>
-            <Field label="Untaxed income so far" hint="Received since Sep 1">
-              {(id) => <MoneyInput id={id} value={taxReceived} onChange={setTaxReceived} />}
-            </Field>
-            {reserves.length > 0 && (
-              <Field label="Tax money is kept in">
-                {(id) => (
-                  <select id={id} className={inputCls} value={taxAccount} onChange={(e) => setTaxAccount(e.target.value)}>
-                    {reserves.map((a) => <option key={a.id} value={a.id}>{a.institution} {a.name}</option>)}
-                  </select>
-                )}
-              </Field>
-            )}
-          </div>
-        )}
       </div>
 
       {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}

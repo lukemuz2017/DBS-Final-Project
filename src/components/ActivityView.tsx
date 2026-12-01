@@ -5,6 +5,7 @@ import { Check, PlusIcon, Segmented, SmallButton } from "@/components/edit/field
 import { InfoTip } from "@/components/InfoTip";
 import { HORIZON_WEEKS, upcoming, type CashEvent } from "@/lib/engine/forecast";
 import { forecastWithPlan } from "@/lib/engine/plan";
+import { classifyTransaction } from "@/lib/engine/spending";
 import { addDays, fmtDate, fmtDay, toDate, usd } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import { Card } from "./ui";
@@ -61,13 +62,28 @@ function groupRows(rows: Row[], by: Grouping) {
 
 const NOTE: Record<CashEvent["kind"], string> = { income: "Income", bill: "Regular bill", transfer: "Transfer to your savings", planned: "One-off plan", tax: "Estimated tax" };
 
-export function ActivityList({ p, mode, onEditItem, onAdd }: {
+export type ActivityFilter = "all" | "income" | "spending";
+export const ACTIVITY_FILTERS: ActivityFilter[] = ["all", "income", "spending"];
+
+/** Upcoming items: income (and one-off money in) vs bills and one-off plans (money out). Plan moves, transfers and tax are neither. */
+function eventKind(e: CashEvent): "income" | "spending" | null {
+  if (e.fromPlan || e.kind === "transfer" || e.kind === "tax") return null;
+  if (e.kind === "income" || (e.kind === "planned" && e.amount.base > 0)) return "income";
+  return "spending";
+}
+
+export function ActivityList({ p, mode, onEditItem, onAdd, initialFilter = "all" }: {
   p: Profile;
   mode: "transactions" | "upcoming";
   onEditItem?: (e: CashEvent) => void;
   onAdd?: (what: "event" | "bill" | "income") => void;
+  /** Opened from the Monthly cash flow card: just income or just spending. */
+  initialFilter?: ActivityFilter;
 }) {
-  const [by, setBy] = useState<Grouping>("week");
+  const [filter, setFilter] = useState<ActivityFilter>(initialFilter);
+  // Six months of activity reads by month (like the Monthly cash flow breakdown); the next
+  // 12 weeks by week (like the forecast's week tiles).
+  const by: Grouping = mode === "transactions" ? "month" : "week";
   // Transfers between your own accounts are hidden unless you ask to see them.
   const [showTransfers, setShowTransfers] = useState(false);
   const hideTransfers = !showTransfers;
@@ -94,8 +110,10 @@ export function ActivityList({ p, mode, onEditItem, onAdd }: {
   const rows: Row[] = useMemo(() => {
     if (mode === "transactions") {
       const accounts = new Map(p.accounts.map((a) => [a.id, `${a.institution} ${a.name}`]));
+      // Income / Spending use the same rule as the Monthly cash flow card, so a month here
+      // adds up to that month in its breakdown.
       return p.transactions
-        .filter((t) => !(hideTransfers && t.isInternalTransfer))
+        .filter((t) => (filter === "all" ? !(hideTransfers && t.isInternalTransfer) : classifyTransaction(p, t) === filter))
         .map((t) => ({
           id: t.id,
           date: t.postedDate,
@@ -106,7 +124,7 @@ export function ActivityList({ p, mode, onEditItem, onAdd }: {
         }));
     }
     return foldPlanMoves(upcoming(forecastWithPlan(p), HORIZON_WEEKS * 7)
-      .filter((e) => !(hideTransfers && e.kind === "transfer"))
+      .filter((e) => (filter === "all" ? !(hideTransfers && e.kind === "transfer") : eventKind(e) === filter))
       .map((e) => ({
         id: e.id,
         date: e.date.base,
@@ -116,11 +134,13 @@ export function ActivityList({ p, mode, onEditItem, onAdd }: {
         muted: e.kind === "transfer",
         event: e,
       })));
-  }, [p, mode, hideTransfers]);
+  }, [p, mode, hideTransfers, filter]);
+  // Paydown on a card that carries a balance is worked out from card payments (transfers),
+  // so the card counts it as spending but no single transaction here shows it.
+  const paydownCard = mode === "transactions" && filter === "spending" ? p.accounts.find((a) => a.type === "credit_card" && a.paysInFull === false) : undefined;
 
   const isUpcoming = mode === "upcoming";
-  // Recent activity is only ~60 days, so it always groups by week; Upcoming can switch.
-  const groups = groupRows(rows, isUpcoming ? by : "week");
+  const groups = groupRows(rows, by);
 
   return (
     <Card
@@ -129,7 +149,7 @@ export function ActivityList({ p, mode, onEditItem, onAdd }: {
         isUpcoming ? (
           <>The next 12 weeks in the <InfoTip term="likely">expected case</InfoTip>.</>
         ) : (
-          "Last 60 days, newest first. Transfers between your own accounts aren't spending, so they're left out of the totals."
+          "Last 6 months, newest first. Transfers between your own accounts aren't spending, so they're left out of the totals."
         )
       }
       action={
@@ -148,9 +168,12 @@ export function ActivityList({ p, mode, onEditItem, onAdd }: {
       }
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        {isUpcoming ? <Segmented label="Group by" value={by} onChange={(v) => { setBy(v); setToggled(new Set()); }} options={[{ value: "week", label: "By week" }, { value: "month", label: "By month" }]} /> : <span />}
-        <Check checked={showTransfers} onChange={setShowTransfers}>Show transfers between accounts</Check>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Show" value={filter} onChange={(v) => { setFilter(v); setToggled(new Set()); }} options={[{ value: "all", label: "All" }, { value: "income", label: "Income" }, { value: "spending", label: isUpcoming ? "Expenses" : "Spending" }]} />
+        </div>
+        {filter === "all" && <Check checked={showTransfers} onChange={setShowTransfers}>Show transfers between accounts</Check>}
       </div>
+      {paydownCard && <p className="mb-3 text-xs text-muted">Paying down the {paydownCard.institution} {paydownCard.name} balance isn&apos;t listed here (card payments are transfers), but Monthly cash flow counts it as spending.</p>}
 
       {groups.length === 0 && <p className="text-sm text-muted">Nothing to show.</p>}
       <div className="space-y-3">

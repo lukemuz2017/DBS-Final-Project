@@ -6,6 +6,7 @@ import { RefundPlanCard, RetirementCard } from "@/components/planCards";
 import { FreelanceSection } from "@/components/freelanceSection";
 import { PaydayReminder, SurpriseAlert, TryItBar } from "@/components/paydayPanel";
 import { ChecklistTab } from "@/components/checklistTab";
+import { SpendingCard } from "@/components/spendingCard";
 import { checklistGroups, decisionFor } from "@/lib/engine/actuals";
 import { flaggedRuns, runForWeek, SuggestionsButton, WeekTip } from "@/components/suggestions";
 import { ForecastChart } from "@/components/ForecastChart";
@@ -14,7 +15,7 @@ import { InfoTip } from "@/components/InfoTip";
 import { useEditor } from "@/components/edit/Editor";
 import { FinishSetup } from "@/components/FinishSetup";
 import { dismissGap } from "@/components/gaps";
-import { PencilIcon, TitleTip } from "@/components/edit/fields";
+import { PencilIcon, SmallButton, TitleTip } from "@/components/edit/fields";
 import {
   HeroStats,
   TaxCard,
@@ -71,9 +72,9 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
   // The one time-sensitive card for this kind of earner, if any.
   const sideCard =
     p.profileType === "freelance" ? (
-      p.tax ? <TaxCard p={p} f={f} onEdit={() => edit({ kind: "profile" })} /> : <TaxSetupCard onEdit={() => edit({ kind: "profile" })} />
+      p.tax ? <TaxCard p={p} f={f} onEdit={() => edit({ kind: "rules" })} /> : <TaxSetupCard onEdit={() => edit({ kind: "rules" })} />
     ) : p.tax ? (
-      <TaxCard p={p} f={f} onEdit={() => edit({ kind: "profile" })} />
+      <TaxCard p={p} f={f} onEdit={() => edit({ kind: "rules" })} />
     ) : p.profileType === "student" && p.slug === "student" ? (
       <TermCard f={f} />
     ) : null;
@@ -224,9 +225,12 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
               <div className="space-y-8">
                 {p.profileType !== "student" && p.retirement && (
                   <section>
-                    <h3 className="mb-3 font-display text-xl font-bold text-accent-strong">
-                      <TitleTip term={p.profileType === "freelance" ? "retirementSelf" : "retirementEmployer"}>Retirement</TitleTip>
-                    </h3>
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <h3 className="font-display text-xl font-bold text-accent-strong">
+                        <TitleTip term={p.profileType === "freelance" ? "retirementSelf" : "retirementEmployer"}>Retirement</TitleTip>
+                      </h3>
+                      <SmallButton onClick={() => edit({ kind: "retirement" })}><PencilIcon /> Edit</SmallButton>
+                    </div>
                     <RetirementCard p={p} />
                   </section>
                 )}
@@ -243,7 +247,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
         {/* Dashboard = forecast and what to do about it. Accounts, income sources and the
             full bill list live on the Setup page. */}
         {view === "forecast" && p.profileType === "freelance" && (
-          <FreelanceSection p={p} f={f} update={update} selectedKey={paydayKey} onSelectKey={setPaydayKey} onOpenChecklist={openChecklist} onEditTax={() => edit({ kind: "profile" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "profile" })} />} />
+          <FreelanceSection p={p} f={f} update={update} selectedKey={paydayKey} onSelectKey={setPaydayKey} onOpenChecklist={openChecklist} onEditTax={() => edit({ kind: "rules" })} onEditRules={() => edit({ kind: "rules" })} taxFallback={<TaxSetupCard onEdit={() => edit({ kind: "rules" })} />} />
         )}
         {view === "forecast" && p.profileType === "student" && (
           <div className="grid items-start gap-5 md:grid-cols-2">
@@ -252,6 +256,7 @@ export function DashboardView({ store, chrome }: { store: ProfileStore; chrome: 
           </div>
         )}
         {view === "forecast" && p.profileType === "steady" && sideCard && <div className="grid items-start gap-5 md:grid-cols-2">{sideCard}</div>}
+        {view === "forecast" && <SpendingCard p={p} setupHref={`${chrome.basePath}/setup${chrome.query ?? ""}`} />}
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-4 pb-10 text-xs text-muted sm:px-6">

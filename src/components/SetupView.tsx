@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppHeader, type Chrome } from "@/components/AppHeader";
 import { useEditor } from "@/components/edit/Editor";
 import { DuplicatePrompts, PlaidConnect, RefreshBank } from "@/components/edit/PlaidConnect";
@@ -9,7 +9,7 @@ import { SplitOrderCard } from "@/components/splitOrder";
 import { PencilIcon, SmallButton, TitleTip } from "@/components/edit/fields";
 import { AccountsCard, IncomeCard } from "@/components/sections";
 import { PlansPanel, RecurringBillsPanel } from "@/components/setupPanels";
-import { ActivityList } from "@/components/ActivityView";
+import { ACTIVITY_FILTERS, ActivityList, type ActivityFilter } from "@/components/ActivityView";
 import type { CashEvent } from "@/lib/engine/forecast";
 import { Card } from "@/components/ui";
 import type { ProfileStore } from "@/lib/store/types";
@@ -19,23 +19,39 @@ import { dismissGap, GapsList } from "@/components/gaps";
 import { DeleteData } from "@/components/DeleteData";
 import { InfoTip } from "@/components/InfoTip";
 import type { GlossaryKey } from "@/lib/glossary";
-import { rulesOf, STYLES } from "@/lib/engine/rules";
+import { payTaxesOf, resolveRules, rulesOf, STYLES } from "@/lib/engine/rules";
+import { PAY_TAXES } from "@/components/edit/forms";
+import { PLAN_LABEL } from "@/components/edit/RetirementForm";
+import { contributedThisYear } from "@/lib/engine/plan";
 
 const TYPE_LABEL = { freelance: "Freelance", student: "Student", steady: "Steady paycheck" } as const;
 
-type Section = "profile" | "rules" | "accounts" | "income" | "bills" | "plans" | "upcoming" | "activity";
+const SECTIONS = ["profile", "rules", "accounts", "income", "bills", "plans", "upcoming", "activity"] as const;
+type Section = (typeof SECTIONS)[number];
+
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
 
 // Account details: the facts the forecast is built from. A fixed menu on the
 // left picks which section shows on the right.
 export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chrome }) {
   const { profile: p, update } = store;
   const { edit, drawerNode } = useEditor(p, update, store.bank);
-  // Opens on Profile & settings; the menu on the left picks the rest.
-  const [section, setSection] = useState<Section>("profile");
+  // Opens on Profile; the menu on the left picks the rest.
+  // A link can open a section directly (e.g. #activity from the Monthly cash flow card);
+  // otherwise it opens on Profile. Picking from the menu wins.
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+  const [picked, setSection] = useState<Section | null>(null);
+  // "#activity-spending": a section, then an optional Income / Spending filter.
+  const [hashSection, hashFilter] = hash.split("-");
+  const section: Section = picked ?? ((SECTIONS as readonly string[]).includes(hashSection) ? (hashSection as Section) : "profile");
+  const linkedFilter = !picked && (ACTIVITY_FILTERS as string[]).includes(hashFilter) ? (hashFilter as ActivityFilter) : undefined;
 
   const stale = p.accounts.filter((a) => daysBetween(a.balanceAsOf.slice(0, 10), p.today) >= 3).length;
   const menu: { id: Section; label: string; icon: ReactNode; alert?: boolean }[] = [
-    { id: "profile", label: "Profile & settings", icon: <IconUser /> },
+    { id: "profile", label: "Profile", icon: <IconUser /> },
     { id: "rules", label: "Money rules", icon: <IconSliders /> },
     { id: "accounts", label: "Bank accounts", icon: <IconBank />, alert: stale > 0 },
     { id: "income", label: "Income sources", icon: <IconIncome /> },
@@ -50,7 +66,7 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
   // Clicking an upcoming item opens whatever produced it.
   const editItem = (e: CashEvent) => {
     // Payday Plan rows: tax set-asides open tax settings, the plan's moves open money rules.
-    if (e.sourceId === "tax") edit({ kind: "profile" });
+    if (e.sourceId === "tax") edit({ kind: "rules" });
     else if (e.sourceId === "payday") edit({ kind: "rules" });
     else if (e.kind === "income") edit({ kind: "income", id: e.sourceId });
     else if (e.kind === "bill" || e.kind === "transfer") edit({ kind: "bill", id: e.sourceId });
@@ -64,16 +80,15 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
     ["Name", p.name],
     ["What you do", p.role],
     ["Where", `${p.neighborhood}, ${p.city}`],
+    ["Age", p.birthYear ? `${Number(p.today.slice(0, 4)) - p.birthYear}` : "Not set"],
+    ...(p.retirement && p.retirement.plan !== "none" ? [["Plan to retire at", `${p.retirement.retirementAge ?? 67}`] as [string, string]] : []),
     ["How you get paid", TYPE_LABEL[p.profileType]],
-    ["Runway target", `${p.runwayTargetWeeks} weeks (about ${Math.round(p.runwayTargetWeeks / 4.33)} months)`],
-    ["Spending confidence", p.rangeConfidence === 90 ? "Cautious" : "Standard"],
-    ["Estimated Tax Savings", p.tax ? `${p.tax.setAsidePct}%` : "Off"],
   ];
 
   let content: ReactNode;
   if (section === "profile") {
     content = (
-      <Card title="Profile & settings" action={<SmallButton onClick={() => edit({ kind: "profile" })}><PencilIcon /> Edit</SmallButton>}>
+      <Card title="Profile" action={<SmallButton onClick={() => edit({ kind: "profile" })}><PencilIcon /> Edit</SmallButton>}>
         <dl className="divide-y divide-line text-sm">
           {profileRows.map(([k, v, term]) => (
             <div key={k} className="flex justify-between gap-3 py-2.5">
@@ -89,6 +104,10 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
     const r = rulesOf(p);
     const rows: [string, string][] = [
       ["Savings style", STYLES[r.savingsStyle].label],
+      ["Runway target", `${p.runwayTargetWeeks} weeks (about ${Math.round(p.runwayTargetWeeks / 4.33)} months)`],
+      ["Spending confidence", p.rangeConfidence === 90 ? "Cautious" : "Standard"],
+      ["Taxes taken out of pay", PAY_TAXES.find((x) => x.value === payTaxesOf(p))!.label],
+      ...(p.tax ? [["Estimated Tax Savings", `${p.tax.setAsidePct}%`] as [string, string]] : []),
       ["Clients usually pay", CLIENTS_PAY.find((x) => x.value === r.clientsPay)!.label],
       ["Cushion in checking", CUSHION.find((x) => x.value === String(r.cushionWeeks))!.label],
       ["Minimum weekly spending", r.minWeeklySpendCents ? usd(r.minWeeklySpendCents) : "Not set"],
@@ -105,14 +124,39 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
         </dl>
       </Card>
     );
-    if (p.tax && p.incomeStreams.some((x) => !x.taxWithheld)) {
-      content = (
-        <div className="space-y-4">
-          {content}
-          <SplitOrderCard p={p} update={update} />
-        </div>
-      );
-    }
+    // Retirement (not for students): which plan, and what goes in.
+    const ret = p.retirement;
+    const retRows: [string, string][] = !ret || ret.plan === "none"
+      ? [["Plan", "None yet"]]
+      : [
+          ["Plan", PLAN_LABEL[ret.plan]],
+          ...(ret.plan === "employer_401k"
+            ? ([
+                ["You put in", `${ret.contributionPct ?? 0}% of pay`],
+                ["Employer match", ret.matchRatePct && ret.matchUpToPct ? `${ret.matchRatePct}% on up to ${ret.matchUpToPct}% of pay` : "None"],
+                ...(ret.salaryCents ? [["Salary", `${usd(ret.salaryCents)}/yr`] as [string, string]] : []),
+              ] as [string, string][])
+            : ([["Share of each client payment", `${resolveRules(p).retirementPct}% after tax`]] as [string, string][])),
+          ["Contributed this year", usd(contributedThisYear(p))],
+        ];
+    content = (
+      <div className="space-y-4">
+        {content}
+        {p.profileType !== "student" && (
+          <Card title="Retirement" action={<SmallButton onClick={() => edit({ kind: "retirement" })}><PencilIcon /> {ret ? "Edit" : "Set up"}</SmallButton>}>
+            <dl className="divide-y divide-line text-sm">
+              {retRows.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 py-2.5">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="text-right font-bold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        )}
+        {p.tax && p.incomeStreams.some((x) => !x.taxWithheld) && <SplitOrderCard p={p} update={update} />}
+      </div>
+    );
   } else if (section === "accounts") {
     content = (
       <div className="space-y-4">
@@ -168,9 +212,9 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       />
     );
   } else if (section === "upcoming") {
-    content = <ActivityList p={p} mode="upcoming" onEditItem={editItem} onAdd={(k) => edit({ kind: k })} />;
+    content = <ActivityList key={linkedFilter ?? "all"} p={p} mode="upcoming" initialFilter={linkedFilter} onEditItem={editItem} onAdd={(k) => edit({ kind: k })} />;
   } else {
-    content = <ActivityList p={p} mode="transactions" />;
+    content = <ActivityList key={linkedFilter ?? "all"} p={p} mode="transactions" initialFilter={linkedFilter} />;
   }
 
   return (

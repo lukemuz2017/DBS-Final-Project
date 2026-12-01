@@ -528,10 +528,46 @@ export interface RetirementPlan {
   matchGainedPerYearCents?: number;
 }
 
+/**
+ * What you've put into retirement this calendar year (your part, not an employer match),
+ * worked out rather than typed in: the plan provider's contribution history if there is
+ * one, else money that landed in the retirement account this year (bank data), else the
+ * amount saved at setup.
+ */
+export function contributedThisYear(p: Profile): number {
+  const r = p.retirement;
+  if (!r || r.plan === "none") return 0;
+  const year = p.today.slice(0, 4);
+  const feb = `${year}-02-01`;
+  const thisYear = (d: string) => d.slice(0, 4) === year && d <= p.today;
+  // Your own contributions, dated: the provider's history (not the match), else money you
+  // moved into the retirement account (transfers in; dividends and interest aren't yours).
+  const entries: { date: string; cents: number }[] = r.contributions?.length
+    ? r.contributions.filter((c) => c.source === "you").map((c) => ({ date: c.date, cents: c.amountCents }))
+    : r.accountId
+      ? p.transactions.filter((t) => t.accountId === r.accountId && t.isInternalTransfer && t.amountCents > 0).map((t) => ({ date: t.postedDate, cents: t.amountCents }))
+      : [];
+  const sum = entries.filter((e) => thisYear(e.date)).reduce((s, e) => s + e.cents, 0);
+  // A history that doesn't reach back to January (a recent connection, "the last 12 weeks")
+  // never shows less than the year-to-date amount already known.
+  const coversYear = entries.some((e) => e.date < feb);
+  const known = entries.length === 0 ? r.ytdContributedCents : coversYear ? sum : Math.max(sum, r.ytdContributedCents);
+  // Retirement moves ticked on typed-in accounts: the tick moved the balance, and no
+  // transaction or contribution record will show it.
+  const ticked = (p.paydays ?? []).reduce((s, d) => {
+    const at = d.done.retirement;
+    if (!at || !thisYear(at)) return s;
+    const step = checklist(p, d).steps.find((x) => x.kind === "retirement");
+    return step?.status === "done" ? s + step.amountCents : s;
+  }, 0);
+  return known + ticked;
+}
+
 export function retirementPlan(p: Profile): RetirementPlan {
   const r = p.retirement;
   const none: RetirementPlan = { kind: "none", sepLimitCents: 0, soloLimitCents: 0, ytdCents: 0, roomCents: 0, taxSavedPer1000Cents: 0 };
   if (!r || r.plan === "none") return none;
+  const ytd = contributedThisYear(p);
 
   if (r.plan === "sep_ira" || r.plan === "solo_401k") {
     const profit = r.estNetProfitCents ?? 0;
@@ -545,8 +581,8 @@ export function retirementPlan(p: Profile): RetirementPlan {
       kind: "self_employed",
       sepLimitCents: sep,
       soloLimitCents: solo,
-      ytdCents: r.ytdContributedCents,
-      roomCents: Math.max(0, limit - r.ytdContributedCents),
+      ytdCents: ytd,
+      roomCents: Math.max(0, limit - ytd),
       taxSavedPer1000Cents: Math.round((100_000 * (p.tax?.setAsidePct ?? 25)) / 100),
       deadline: "2027-04-15",
     };
@@ -564,7 +600,7 @@ export function retirementPlan(p: Profile): RetirementPlan {
   return {
     ...none,
     kind: "employer",
-    ytdCents: r.ytdContributedCents,
+    ytdCents: ytd,
     contributionPct: c,
     matchUpToPct: upTo,
     freeMatchMissedCents: freeMatchMissed,
@@ -739,7 +775,7 @@ export function retirementOutlook(p: Profile): RetirementOutlook | null {
       kind: "self_employed",
       currentSharePct: resolveRules(p).retirementPct,
       sharePct: Math.ceil((R.savePct * 100) / (100 - setAside)),
-      catchUpCents: Math.max(0, Math.min(plan.roomCents, Math.round((income * R.savePct) / 100) - r.ytdContributedCents)),
+      catchUpCents: Math.max(0, Math.min(plan.roomCents, Math.round((income * R.savePct) / 100) - plan.ytdCents)),
       deadline: plan.deadline!,
       taxSavedPer1000Cents: plan.taxSavedPer1000Cents,
       planLimitCents: r.plan === "sep_ira" ? plan.sepLimitCents : plan.soloLimitCents,

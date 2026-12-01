@@ -3,7 +3,9 @@
 // went salaried in July 2026. Still picks up the odd editing job. All data is invented.
 
 import type { Profile } from "../types";
-import { buildHistory, monthly } from "./history";
+import { buildHistory, HISTORY_DAYS, monthly } from "./history";
+
+const SIX = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
 
 const TODAY = "2026-11-13";
 
@@ -15,7 +17,7 @@ export const steady: Profile = {
   city: "Los Angeles",
   neighborhood: "Koreatown",
   blurb:
-    "Three years of delivery driving and freelance editing, then a full-time studio job in July. Paychecks are regular now, so the focus has shifted from surviving the month to building savings and paying off the card from the gig years.",
+    "Three years of delivery driving and freelance editing, then a full-time studio job in July. Paychecks are regular now, so the focus has shifted from surviving the month to building savings: an emergency fund first, then a trip to Japan and, one day, a condo.",
   profileType: "steady",
   today: TODAY,
   timezone: "America/Los_Angeles",
@@ -88,7 +90,7 @@ export const steady: Profile = {
 
   goals: [
     { id: "o-g1", name: "Emergency fund: 4 months of costs", kind: "emergency_fund", targetCents: 1_800_000, targetDate: "2027-09-30", savedCents: 680_000, monthlyContributionCents: 0, accountId: "o-sav" },
-    { id: "o-g2", name: "Pay off the Capital One card", kind: "debt_payoff", targetCents: 520_000, targetDate: "2027-05-31", savedCents: 180_000, monthlyContributionCents: 25_000 },
+    { id: "o-g2", name: "Trip to Japan", kind: "travel", targetCents: 450_000, targetDate: "2027-10-31", savedCents: 60_000, monthlyContributionCents: 40_000 },
     { id: "o-g3", name: "Condo down payment", kind: "home_down_payment", targetCents: 4_000_000, targetDate: "2030-12-31", savedCents: 0, monthlyContributionCents: 0 },
   ],
 
@@ -120,17 +122,30 @@ export const steady: Profile = {
   transactions: buildHistory({
     seed: 37,
     today: TODAY,
-    days: 60,
+    days: HISTORY_DAYS,
     fixed: [
-      ...["2026-09-25", "2026-10-09", "2026-10-23", "2026-11-06"].map((d) => ({ accountId: "o-chk", postedDate: d, amountCents: 235_000, merchant: "Lumen Street Studios payroll", category: "Paycheck", incomeStreamId: "o-pay" })),
-      ...["2026-09-25", "2026-10-09", "2026-10-23", "2026-11-06"].map((d) => ({ accountId: "o-chk", postedDate: d, amountCents: -20_000, merchant: "Transfer to SoFi Savings", category: "Transfer", isInternalTransfer: true })),
+      // Gig months (to mid-July): weekly DoorDash payouts, then the studio job's paychecks
+      // (the dates in retirement.contributions). The savings auto-transfer started in August.
+      ...([["2026-05-18", 52_000], ["2026-05-25", 58_500], ["2026-06-01", 47_000], ["2026-06-08", 61_000], ["2026-06-15", 55_500], ["2026-06-22", 49_000], ["2026-06-29", 57_000], ["2026-07-06", 60_500], ["2026-07-13", 42_000]] as const).map(([d, c]) => ({
+        accountId: "o-chk", postedDate: d, amountCents: c, merchant: "DoorDash payout", category: "Gig income",
+      })),
+      ...["2026-07-17", "2026-07-31", "2026-08-14", "2026-08-28", "2026-09-11", "2026-09-25", "2026-10-09", "2026-10-23", "2026-11-06"].map((d) => ({ accountId: "o-chk", postedDate: d, amountCents: 235_000, merchant: "Lumen Street Studios payroll", category: "Paycheck", incomeStreamId: "o-pay" })),
+      ...["2026-08-14", "2026-08-28", "2026-09-11", "2026-09-25", "2026-10-09", "2026-10-23", "2026-11-06"].map((d) => ({ accountId: "o-chk", postedDate: d, amountCents: -20_000, merchant: "Transfer to SoFi Savings", category: "Transfer", isInternalTransfer: true })),
+      { accountId: "o-chk", postedDate: "2026-05-28", amountCents: 70_000, merchant: "Venmo: J. Whitfield (edit)", category: "Side income", incomeStreamId: "o-side" },
+      { accountId: "o-chk", postedDate: "2026-06-24", amountCents: 55_000, merchant: "Venmo: R. Castillo (edit)", category: "Side income", incomeStreamId: "o-side" },
+      { accountId: "o-chk", postedDate: "2026-08-19", amountCents: 40_000, merchant: "Venmo: M. Ortega (edit)", category: "Side income", incomeStreamId: "o-side" },
       { accountId: "o-chk", postedDate: "2026-10-14", amountCents: 45_000, merchant: "Venmo: R. Castillo (edit)", category: "Side income", incomeStreamId: "o-side" },
-      ...monthly({ accountId: "o-chk", amountCents: -205_000, merchant: "Rent: Wilshire Park Apartments", category: "Rent" }, 1, ["2026-10", "2026-11"]),
-      ...monthly({ accountId: "o-chk", amountCents: -21_500, merchant: "Progressive", category: "Car insurance" }, 3, ["2026-10", "2026-11"]),
-      ...monthly({ accountId: "o-chk", amountCents: -38_500, merchant: "Honda Financial Services", category: "Car loan" }, 12, ["2026-10", "2026-11"]),
-      ...monthly({ accountId: "o-chk", amountCents: -29_000, merchant: "Nelnet", category: "Student loan" }, 20, ["2026-09", "2026-10"]),
-      ...monthly({ accountId: "o-chk", amountCents: -5_500, merchant: "T-Mobile", category: "Phone" }, 17, ["2026-09", "2026-10"]),
+      ...monthly({ accountId: "o-chk", amountCents: -205_000, merchant: "Rent: Wilshire Park Apartments", category: "Rent" }, 1, SIX),
+      ...monthly({ accountId: "o-chk", amountCents: -21_500, merchant: "Progressive", category: "Car insurance" }, 3, SIX),
+      ...monthly({ accountId: "o-chk", amountCents: -38_500, merchant: "Honda Financial Services", category: "Car loan" }, 12, SIX),
+      ...monthly({ accountId: "o-chk", amountCents: -29_000, merchant: "Nelnet", category: "Student loan" }, 20, ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]),
+      ...monthly({ accountId: "o-chk", amountCents: -5_500, merchant: "T-Mobile", category: "Phone" }, 17, ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]),
+      { accountId: "o-chk", postedDate: "2026-05-24", amountCents: -9_800, merchant: "LADWP", category: "Utilities" },
+      { accountId: "o-chk", postedDate: "2026-07-24", amountCents: -12_600, merchant: "LADWP", category: "Utilities" },
       { accountId: "o-chk", postedDate: "2026-09-24", amountCents: -10_400, merchant: "LADWP", category: "Utilities" },
+      ...([["2026-05-26", 55_000], ["2026-06-26", 58_000], ["2026-07-26", 66_000], ["2026-08-26", 64_000]] as const).map(([d, c]) => ({
+        accountId: "o-chk", postedDate: d, amountCents: -c, merchant: "Capital One payment", category: "Card payment", isInternalTransfer: true,
+      })),
       { accountId: "o-chk", postedDate: "2026-09-26", amountCents: -62_000, merchant: "Capital One payment", category: "Card payment", isInternalTransfer: true },
       { accountId: "o-chk", postedDate: "2026-10-26", amountCents: -70_000, merchant: "Capital One payment", category: "Card payment", isInternalTransfer: true },
     ],
@@ -140,5 +155,14 @@ export const steady: Profile = {
       { merchant: "Tacos Leo", category: "Food", accountId: "o-chk", minCents: 900, maxCents: 2_100, perWeek: 1.2 },
       { merchant: "Alfred Coffee", category: "Coffee", accountId: "o-chk", minCents: 550, maxCents: 900, perWeek: 1.5 },
     ],
+    // On the Capital One card (about $400 a month of new purchases).
+    cardSpend: {
+      seed: 1037,
+      spend: [
+        { merchant: "Target", category: "Shopping", accountId: "o-card", minCents: 2_000, maxCents: 7_500, perWeek: 0.6 },
+        { merchant: "Amazon", category: "Shopping", accountId: "o-card", minCents: 1_200, maxCents: 5_000, perWeek: 0.7 },
+        { merchant: "Trader Joe's", category: "Groceries", accountId: "o-card", minCents: 2_500, maxCents: 5_500, perWeek: 0.5 },
+      ],
+    },
   }),
 };

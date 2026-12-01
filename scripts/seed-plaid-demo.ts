@@ -1,6 +1,6 @@
 // Builds the public demo's bank data from Plaid Sandbox, once, so the demo never calls
 // Plaid per visitor. For each demo persona:
-//   1. describe its accounts and 60-day history as a Plaid custom sandbox user,
+//   1. describe its accounts and 6-month history as a Plaid custom sandbox user,
 //   2. create a sandbox Item for it and pull everything back with /transactions/sync,
 //   3. run it through the same adapter live bank sync uses (normalize + transfer pairing),
 //   4. save src/lib/demo/plaid/<slug>.json, then remove the Item.

@@ -5,6 +5,9 @@
 import { addDays } from "../format";
 import type { Transaction } from "../types";
 
+/** Six months of history: enough for the historical monthly averages. */
+export const HISTORY_DAYS = 182;
+
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
@@ -30,18 +33,24 @@ export function buildHistory(opts: {
   days: number;
   fixed: Omit<Transaction, "id">[];
   spend: SpendPattern[];
+  /** Card purchases, drawn from their own generator so adding them leaves the rest of the history unchanged. */
+  cardSpend?: { seed: number; spend: SpendPattern[] };
 }): Transaction[] {
-  const rand = mulberry32(opts.seed);
   const out: Omit<Transaction, "id">[] = [...opts.fixed];
-  for (let i = 0; i < opts.days; i++) {
-    const date = addDays(opts.today, -i);
-    for (const s of opts.spend) {
-      if (rand() < s.perWeek / 7) {
-        const amt = s.minCents + rand() * (s.maxCents - s.minCents);
-        out.push({ accountId: s.accountId, postedDate: date, amountCents: -Math.round(amt), merchant: s.merchant, category: s.category });
+  const draw = (seed: number, spend: SpendPattern[]) => {
+    const rand = mulberry32(seed);
+    for (let i = 0; i < opts.days; i++) {
+      const date = addDays(opts.today, -i);
+      for (const s of spend) {
+        if (rand() < s.perWeek / 7) {
+          const amt = s.minCents + rand() * (s.maxCents - s.minCents);
+          out.push({ accountId: s.accountId, postedDate: date, amountCents: -Math.round(amt), merchant: s.merchant, category: s.category });
+        }
       }
     }
-  }
+  };
+  draw(opts.seed, opts.spend);
+  if (opts.cardSpend) draw(opts.cardSpend.seed, opts.cardSpend.spend);
   return out
     .filter((t) => t.postedDate <= opts.today && t.postedDate > addDays(opts.today, -opts.days))
     .sort((a, b) => (a.postedDate < b.postedDate ? 1 : a.postedDate > b.postedDate ? -1 : a.amountCents - b.amountCents))
