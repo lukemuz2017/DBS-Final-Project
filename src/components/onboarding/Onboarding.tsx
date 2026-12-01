@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CLIENTS_PAY, CUSHION, StylePicker } from "@/components/edit/RulesForm";
 import { Field, inputCls, MoneyInput, Segmented } from "@/components/edit/fields";
 import { InstitutionInput } from "@/components/edit/InstitutionInput";
-import { PAY_TAXES } from "@/components/edit/forms";
 import { GapsList } from "@/components/gaps";
 import { newId, parseDollars, type RepeatCadence } from "@/lib/edit";
 import { addDays } from "@/lib/format";
@@ -68,16 +67,14 @@ export function Onboarding() {
   // Step 2
   const [profileType, setProfileType] = useState<"freelance" | "steady">("freelance");
   const [clientsPay, setClientsPay] = useState<MoneyRules["clientsPay"]>("on_time");
-  // "Are taxes taken out of your pay?" Defaults by how they're paid until answered.
-  const [taxAnswer, setPayTaxes] = useState<"withheld" | "self" | "mixed" | null>(null);
-  const payTaxes = taxAnswer ?? (profileType === "freelance" ? "self" : "withheld");
-  const untaxed = payTaxes !== "withheld";
   // Step 3
   const [accounts, setAccounts] = useState<(Row<DraftAccount> & { paydown?: string })[]>([{ id: newId("acct"), kind: "checking", institution: "", name: "", amount: "" }]);
   const [dismissed, setDismissed] = useState<string[]>([]);
   // Step 4
   const [payments, setPayments] = useState<Row<DraftPayment>[]>([{ id: newId("pay"), client: "", date: addDays(today, 7), amount: "", taxWithheld: false }]);
-  const [paycheck, setPaycheck] = useState({ amount: "", cadence: "biweekly" as RepeatCadence, next: addDays(today, 7) });
+  const [paycheck, setPaycheck] = useState({ amount: "", cadence: "biweekly" as RepeatCadence, next: addDays(today, 7), taxWithheld: true });
+  // Tax is tracked when some income has none withheld: each payment (or the paycheck) says.
+  const untaxed = profileType === "freelance" ? payments.some((x) => !x.taxWithheld) : !paycheck.taxWithheld;
   const [bills, setBills] = useState<Row<DraftBill>[]>([{ id: newId("bill"), name: "Rent", amount: "", dayOfMonth: 1, category: "housing" }]);
   const [weeklySpend, setWeeklySpend] = useState("");
   const [hasLoans, setHasLoans] = useState<"no" | "yes">("no");
@@ -99,10 +96,10 @@ export function Onboarding() {
   const draft: OnboardingDraft = {
     name, occupation, city, state: usState,
     birthYear: Number(birthYear) || undefined,
-    profileType, payTaxes, clientsPay,
+    profileType, clientsPay,
     accounts: accounts.map(({ amount, paydown, ...a }) => ({ ...a, amountCents: cents(amount), paydownCents: paydown ? cents(paydown) : undefined })),
     payments: payments.map(({ amount, ...x }) => ({ ...x, amountCents: cents(amount) })),
-    paycheck: { amountCents: cents(paycheck.amount), cadence: paycheck.cadence, next: paycheck.next },
+    paycheck: { amountCents: cents(paycheck.amount), cadence: paycheck.cadence, next: paycheck.next, taxWithheld: paycheck.taxWithheld },
     bills: bills.map(({ amount, ...b }) => ({ ...b, amountCents: cents(amount) })),
     loans: hasLoans === "yes" ? loans.map(({ balance, payment, ...l }) => ({ ...l, balanceCents: cents(balance), paymentCents: cents(payment) })) : [],
     weeklySpendCents: cents(weeklySpend),
@@ -182,9 +179,6 @@ export function Onboarding() {
         {step === 1 && (
           <>
             <Field label="Mostly">{() => <Segmented label="How you get paid" value={profileType} onChange={setProfileType} options={[{ value: "freelance", label: "Freelance or gig work" }, { value: "steady", label: "A steady paycheck" }]} />}</Field>
-            <Field label="Are taxes taken out of your pay?" hint={untaxed ? "Runway will set aside tax from untaxed income and remind you of quarterly due dates." : "Your employer withholds tax, so there's nothing to set aside."}>
-              {() => <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />}
-            </Field>
             {profileType === "freelance" && (
               <Field label="Clients usually pay" hint="Late payments land later in the low case.">{() => <Segmented label="Clients usually pay" value={clientsPay} onChange={setClientsPay} options={CLIENTS_PAY} />}</Field>
             )}
@@ -249,23 +243,21 @@ export function Onboarding() {
                 <>
                   <ul className="space-y-2">
                     {payments.map((x) => (
-                      <li key={x.id} className={`grid items-end gap-3 rounded-2xl border border-line bg-surface p-3 ${payTaxes === "mixed" ? "sm:grid-cols-[1fr_150px_140px_auto]" : "sm:grid-cols-[1fr_150px_140px]"}`}>
+                      <li key={x.id} className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-3 sm:grid-cols-[1fr_150px_140px_auto]">
                         <Field label="Client">{(id) => <input id={id} className={inputCls} value={x.client} placeholder="Who's paying" onChange={(e) => upd(setPayments, x.id, { client: e.target.value })} />}</Field>
                         <Field label="Expected">{(id) => <input id={id} type="date" className={inputCls} value={x.date} min={today} onChange={(e) => upd(setPayments, x.id, { date: e.target.value })} />}</Field>
                         <Field label="Amount">{(id) => <MoneyInput id={id} value={x.amount} onChange={(v) => upd(setPayments, x.id, { amount: v })} />}</Field>
-                        {payTaxes === "mixed" && (
-                          <label className="flex items-center gap-2 pb-2 text-sm">
-                            <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={x.taxWithheld} onChange={(e) => upd(setPayments, x.id, { taxWithheld: e.target.checked })} />
-                            Tax withheld
-                          </label>
-                        )}
+                        <label className="flex items-center gap-2 pb-2 text-sm">
+                          <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={x.taxWithheld} onChange={(e) => upd(setPayments, x.id, { taxWithheld: e.target.checked })} />
+                          Tax withheld
+                        </label>
                       </li>
                     ))}
                   </ul>
                   <AddButton onClick={() => setPayments((rows) => [...rows, { id: newId("pay"), client: rows[rows.length - 1]?.client ?? "", date: addDays(rows[rows.length - 1]?.date ?? today, 14), amount: "", taxWithheld: false }])}>Add a payment</AddButton>
                 </>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
                   <Field label="Take-home per paycheck">{(id) => <MoneyInput id={id} value={paycheck.amount} onChange={(v) => setPaycheck((pc) => ({ ...pc, amount: v }))} />}</Field>
                   <Field label="How often">
                     {(id) => (
@@ -277,6 +269,10 @@ export function Onboarding() {
                     )}
                   </Field>
                   <Field label="Next payday">{(id) => <input id={id} type="date" className={inputCls} value={paycheck.next} min={today} onChange={(e) => setPaycheck((pc) => ({ ...pc, next: e.target.value }))} />}</Field>
+                  <label className="flex items-center gap-2 pb-2 text-sm">
+                    <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={paycheck.taxWithheld} onChange={(e) => setPaycheck((pc) => ({ ...pc, taxWithheld: e.target.checked }))} />
+                    Tax withheld
+                  </label>
                 </div>
               )}
             </Section>

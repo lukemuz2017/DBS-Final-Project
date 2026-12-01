@@ -10,7 +10,8 @@ import { paydayPlan, safePay, windfallSplits, type SplitLeg, type WindfallSplit 
 import { isCustomSplit, PUSH_MIN_RUNWAY_WEEKS, STYLES, type ResolvedRules } from "@/lib/engine/rules";
 import { fmtDate, fmtDay, usd } from "@/lib/format";
 import type { Profile, SavingsStyle } from "@/lib/types";
-import { PencilIcon, SmallButton, TitleTip } from "./edit/fields";
+import { centsToInput, parseDollars } from "@/lib/edit";
+import { MoneyInput, PencilIcon, SmallButton, TitleTip } from "./edit/fields";
 import { TaxBreakdown } from "./sections";
 import { InfoTip } from "./InfoTip";
 import { PaydayControls, paymentStatus, StatusLine } from "./paydayPanel";
@@ -54,7 +55,7 @@ function TaxBody({ p, f, onEdit }: { p: Profile; f: Forecast; onEdit?: () => voi
 }
 
 /** Safe to spend: this week's everyday spending room (after bills, taxes and the Payday Plan), and how much of it is gone. */
-function SafeToSpendBody({ p }: { p: Profile }) {
+function SafeToSpendBody({ p, update }: { p: Profile; update?: (fn: (p: Profile) => Profile) => void }) {
   const s = safePay(p);
   if (!s.feasible) return <p className="text-sm">Nothing safe to spend right now: even with no everyday spending, cash would fall about <strong>{usd(s.gapCents)}</strong> below your cushion.</p>;
   const week = spentThisWeek(p);
@@ -71,8 +72,44 @@ function SafeToSpendBody({ p }: { p: Profile }) {
         <span className="text-muted">{usd(week.cents)} spent since {fmtDay(week.from)}</span>
         <span className={`shrink-0 font-bold ${left < 0 ? "text-warn" : ""}`}>{left >= 0 ? `${usd(left)} left` : `${usd(-left)} over`}</span>
       </div>
-      <p className={`mt-2 text-xs font-bold ${usuallyOver ? "text-warn" : "text-muted"}`}>You usually spend {usd(s.currentWeeklyCents)}/week{usuallyOver ? `: ${usd(s.currentWeeklyCents - s.weeklyCents)} over` : ""}.</p>
+      <UsualSpending p={p} update={update} usual={s.currentWeeklyCents} over={usuallyOver ? s.currentWeeklyCents - s.weeklyCents : 0} />
     </div>
+  );
+}
+
+/**
+ * "You usually spend $X/week": from the bank once one is connected (read-only), otherwise
+ * the amount typed at setup, editable here (its only home for freelancers since Dec 1).
+ */
+function UsualSpending({ p, update, usual, over }: { p: Profile; update?: (fn: (p: Profile) => Profile) => void; usual: number; over: number }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const tone = over > 0 ? "text-warn" : "text-muted";
+  if (editing !== null && update) {
+    const cents = parseDollars(editing || "0");
+    const save = () => {
+      if (cents === null || cents < 0) return;
+      update((q) => ({ ...q, spending: { weeklyMeanCents: cents, weeklySdCents: Math.round(cents * 0.3) } }));
+      setEditing(null);
+    };
+    return (
+      <form className="mt-2 flex flex-wrap items-center gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <span className="font-bold text-muted">You usually spend</span>
+        <span className="w-28"><MoneyInput id="usual-spending" value={editing} onChange={setEditing} /></span>
+        <span className="text-muted">/week</span>
+        <button type="submit" disabled={cents === null || cents < 0} className="rounded-lg bg-accent px-2.5 py-1 font-bold text-white hover:bg-accent-strong disabled:opacity-40">Save</button>
+        <button type="button" onClick={() => setEditing(null)} className="font-bold text-muted hover:text-ink">Cancel</button>
+      </form>
+    );
+  }
+  return (
+    <p className={`mt-2 flex flex-wrap items-center gap-x-1.5 text-xs font-bold ${tone}`}>
+      <span>You usually spend {usd(usual)}/week{over > 0 ? `: ${usd(over)} over` : ""}.</span>
+      {p.spendingFromBank ? (
+        <span className="font-normal text-muted">From your bank.</span>
+      ) : (
+        update && <button type="button" onClick={() => setEditing(centsToInput(usual))} aria-label="Edit usual weekly spending" className="text-muted hover:text-accent-strong"><PencilIcon /></button>
+      )}
+    </p>
   );
 }
 
@@ -205,7 +242,7 @@ export function FreelanceSection({ p, f, onEditTax, onEditRules, taxFallback, up
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2">
         {p.tax && f.tax ? <Card title={<TitleTip term="estimatedTax">Quarterly estimated tax</TitleTip>} className="h-full"><TaxBody p={p} f={f} onEdit={onEditTax} /></Card> : taxFallback}
-        <Card title={<TitleTip term="payYourself">Safe to spend</TitleTip>} className="h-full"><SafeToSpendBody p={p} /></Card>
+        <Card title={<TitleTip term="payYourself">Safe to spend</TitleTip>} className="h-full"><SafeToSpendBody p={p} update={update} /></Card>
       </div>
     </div>
   );

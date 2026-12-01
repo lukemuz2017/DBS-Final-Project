@@ -2,12 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { centsToInput, parseDollars } from "@/lib/edit";
-import { payTaxesOf, rulesOf, STYLES } from "@/lib/engine/rules";
+import { rulesOf, STYLES } from "@/lib/engine/rules";
 import { estimatedTaxPeriod } from "@/lib/engine/taxPeriods";
 import { fmtDate, usd } from "@/lib/format";
 import { GLOSSARY } from "@/lib/glossary";
 import type { MoneyRules, Profile, SavingsStyle, TaxSetup } from "@/lib/types";
-import { PAY_TAXES } from "./forms";
 import { Field, FormActions, Heading, inputCls, MoneyInput, Segmented } from "./fields";
 
 export const RUNWAY_TARGETS: { value: string; label: string }[] = [
@@ -64,9 +63,14 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
   const [clientsPay, setClientsPay] = useState(r.clientsPay);
   const [cushion, setCushion] = useState(String(r.cushionWeeks) as "0.5" | "1" | "2");
   const fromBank = p.spendingFromBank;
+  // Freelancers edit usual spending on the Safe to spend card; steady earners (no such card) here.
+  const editSpending = p.profileType !== "freelance" && !fromBank;
   const [everyday, setEveryday] = useState(centsToInput(p.spending.weeklyMeanCents));
-  const [payTaxes, setPayTaxes] = useState(payTaxesOf(p));
-  const taxOn = payTaxes !== "withheld";
+  // Estimated tax is tracked while any income has no tax withheld (each income source says).
+  // With none left, it can be switched off: tax may still be owed on what already came in.
+  const hasUntaxed = p.incomeStreams.some((s) => !s.taxWithheld);
+  const [tracking, setTracking] = useState<"on" | "off">(p.tax || hasUntaxed ? "on" : "off");
+  const taxOn = hasUntaxed || tracking === "on";
   const [taxPct, setTaxPct] = useState(String(p.tax?.setAsidePct ?? 30));
   const [taxReceived, setTaxReceived] = useState(centsToInput(p.tax?.receivedThisPeriodCents ?? 0));
   const reserves = p.accounts.filter((a) => a.tier === "reserve");
@@ -76,7 +80,7 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const weekly = fromBank ? p.spending.weeklyMeanCents : parseDollars(everyday || "0");
+    const weekly = editSpending ? parseDollars(everyday || "0") : p.spending.weeklyMeanCents;
     if (weekly === null || weekly < 0) return setError("Everyday spending should be a dollar amount.");
     const pct = Number(taxPct);
     const received = parseDollars(taxReceived || "0");
@@ -98,10 +102,9 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
       ...p,
       runwayTargetWeeks: Number(target),
       rangeConfidence: Number(conf) as 80 | 90,
-      payTaxes,
       tax,
       // With a bank connected the store keeps the typed amount; it's only edited without one.
-      ...(fromBank ? {} : { spending: { weeklyMeanCents: weekly, weeklySdCents: Math.round(weekly * 0.3) } }),
+      ...(editSpending ? { spending: { weeklyMeanCents: weekly, weeklySdCents: Math.round(weekly * 0.3) } } : {}),
       rules: { ...r, savingsStyle: style, clientsPay, cushionWeeks: Number(cushion) as MoneyRules["cushionWeeks"] },
     });
   }
@@ -126,8 +129,10 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
 
       <div className="space-y-3 rounded-xl bg-[#faf6ef] p-4 ring-1 ring-line">
         <div className="space-y-2">
-          <Heading hint={taxOn ? "Runway sets aside tax from untaxed income and reminds you of quarterly estimated-tax due dates." : "Your employer withholds tax, so there's nothing to set aside."}>Are taxes taken out of your pay?</Heading>
-          <Segmented label="Are taxes taken out of your pay?" value={payTaxes} onChange={setPayTaxes} options={PAY_TAXES} />
+          <Heading hint="Runway sets aside tax from income with no tax withheld (each income source says) and reminds you of quarterly estimated-tax due dates.">Estimated tax</Heading>
+          {!hasUntaxed && (
+            <Segmented label="Track estimated tax" value={tracking} onChange={setTracking} options={[{ value: "on", label: "Track it" }, { value: "off", label: "Off" }]} />
+          )}
         </div>
         {taxOn && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -157,11 +162,11 @@ export function RulesForm({ p, onSave, onCancel }: { p: Profile; onSave: (p: Pro
 
       <Field label="Clients usually pay">{() => <Segmented label="Clients usually pay" value={clientsPay} onChange={setClientsPay} options={CLIENTS_PAY} />}</Field>
       <Field label="Keep in checking as a cushion">{() => <Segmented label="Cushion" value={cushion} onChange={setCushion} options={CUSHION} />}</Field>
-      <Field label="Everyday spending per week" hint={fromBank ? `From your bank: the last ${fromBank.weeks} weeks of purchases, bills and transfers left out.` : "Everything that isn't a bill, debit or card. Connect a bank and Runway works it out from your transactions."}>
-        {(id) => (fromBank
-          ? <p id={id} className="tabular py-2 text-sm font-bold">{usd(p.spending.weeklyMeanCents)} / week</p>
-          : <MoneyInput id={id} value={everyday} onChange={setEveryday} placeholder="e.g. 150" />)}
-      </Field>
+      {editSpending && (
+        <Field label="Everyday spending per week" hint="Everything that isn't a bill, debit or card. Connect a bank and Runway works it out from your transactions.">
+          {(id) => <MoneyInput id={id} value={everyday} onChange={setEveryday} placeholder="e.g. 150" />}
+        </Field>
+      )}
       {error && <p className="text-sm font-bold text-warn" role="alert">{error}</p>}
       <FormActions onCancel={onCancel} confirming={false} setConfirming={() => {}} />
     </form>

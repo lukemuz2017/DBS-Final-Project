@@ -9,7 +9,7 @@
 
 import { checklist, decisionFor, operatingAccount } from "./engine/actuals";
 import { goalRoomLeft, type SplitLeg, type WindfallSplit } from "./engine/plan";
-import { payTaxesOf } from "./engine/rules";
+import { incomeDefaults, withTaxTracking } from "./engine/rules";
 import type { Account, PaydayDecision, PaydayLegKind, Profile, Transaction } from "./types";
 
 // A live bank connection. (Demo accounts say "via Plaid Sandbox" but are a snapshot: nothing syncs.)
@@ -137,7 +137,8 @@ export function tickStep(p: Profile, key: string, kind: PaydayLegKind, on: boole
 export function splitSurprise(p: Profile, t: Transaction): Profile {
   const id = `oneoff-${t.id}`;
   if (p.incomeStreams.some((s) => s.id === id)) return p;
-  return {
+  // Untaxed income turns on estimated-tax tracking if it isn't on yet.
+  return withTaxTracking({
     ...p,
     incomeStreams: [
       ...p.incomeStreams,
@@ -148,12 +149,12 @@ export function splitSurprise(p: Profile, t: Transaction): Profile {
         cadence: "irregular",
         confidence: "certain",
         amountSpreadCents: 0,
-        taxWithheld: payTaxesOf(p) === "withheld",
+        taxWithheld: incomeDefaults(p).taxWithheld,
         summary: "One-off payment",
         payments: [{ label: t.merchant, expectedDate: t.postedDate, amountCents: t.amountCents }],
       },
     ],
-  };
+  });
 }
 
 /** "Not income": a refund, a reimbursement, money from a friend. No alert, no tax. */

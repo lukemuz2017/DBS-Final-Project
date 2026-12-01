@@ -3,7 +3,7 @@
 
 import { repeatPayments, type RepeatCadence } from "./edit";
 import { estimatedTaxPeriod } from "./engine/taxPeriods";
-import { incomeDefaults } from "./engine/rules";
+import { incomeDefaults, payTaxesOf } from "./engine/rules";
 import { addDays, usd } from "./format";
 import type { Account, IncomeStream, MoneyRules, Profile, RecurringBill } from "./types";
 
@@ -95,14 +95,13 @@ export interface OnboardingDraft {
   state: string;
   birthYear?: number;
   profileType: "freelance" | "steady";
-  /** Are taxes taken out of your pay? */
-  payTaxes: "withheld" | "self" | "mixed";
   clientsPay: MoneyRules["clientsPay"];
   accounts: DraftAccount[];
   /** Freelance: the next payments you expect. */
   payments: DraftPayment[];
   /** Steady: take-home pay. */
-  paycheck?: { amountCents: number; cadence: RepeatCadence; next: string };
+  /** Steady: take-home pay, and whether tax comes out of it (default yes). */
+  paycheck?: { amountCents: number; cadence: RepeatCadence; next: string; taxWithheld?: boolean };
   bills: DraftBill[];
   loans: DraftLoan[];
   weeklySpendCents: number;
@@ -167,8 +166,8 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
         cadence: "irregular",
         confidence,
         amountSpreadCents: 0,
-        // All taxed if the user said so; otherwise as marked per payment (default: not withheld).
-        taxWithheld: d.payTaxes === "withheld" || pays.every((x) => x.taxWithheld),
+        // As marked per payment (default: not withheld).
+        taxWithheld: pays.every((x) => x.taxWithheld),
         payments: pays
           .sort((a, b) => (a.date < b.date ? -1 : 1))
           .map((x) => ({ expectedDate: x.date, amountCents: x.amountCents, latestDate: lateDays > 0 ? addDays(x.date, lateDays) : undefined })),
@@ -185,8 +184,8 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
         cadence: pc.cadence,
         confidence: "certain",
         amountSpreadCents: 0,
-        // A regular paycheck is taxed unless the user pays their own (e.g. a 1099 retainer).
-        taxWithheld: d.payTaxes !== "self",
+        // A regular paycheck is taxed unless the user unticks it (e.g. a 1099 retainer).
+        taxWithheld: pc.taxWithheld ?? true,
         payments: repeatPayments(pc.cadence, pc.next, pc.amountCents, 0, today),
         summary: `${usd(pc.amountCents)} ${{ weekly: "every week", biweekly: "every other week", monthly: "every month" }[pc.cadence]}, after tax`,
       },
@@ -245,10 +244,10 @@ export function buildProfile(d: OnboardingDraft, today: string): Profile {
     recurringBills,
     plannedEvents: [],
     spending: { weeklyMeanCents: d.weeklySpendCents, weeklySdCents: Math.round(d.weeklySpendCents * 0.3) },
-    payTaxes: d.payTaxes,
-    // Track estimated tax whenever some income has no tax withheld.
+    // Track estimated tax whenever some income has no tax withheld (a freelancer with no
+    // payments entered yet pays their own). Each income source says; there's no question.
     tax:
-      d.payTaxes !== "withheld"
+      payTaxesOf({ profileType: d.profileType, incomeStreams } as Profile) !== "withheld"
         ? {
             setAsidePct: d.taxPct,
             receivedThisPeriodCents: 0,

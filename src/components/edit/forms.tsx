@@ -18,12 +18,6 @@ const TYPE_HELP: Record<ProfileType, string> = {
   steady: "Narrow range, goals first. Good for anyone with a regular paycheck.",
 };
 
-export const PAY_TAXES: { value: "withheld" | "self" | "mixed"; label: string }[] = [
-  { value: "withheld", label: "Yes, taken out (W-2)" },
-  { value: "self", label: "No, I pay my own (1099)" },
-  { value: "mixed", label: "Some of each" },
-];
-
 export function ProfileForm({ p, onSave, onCancel }: Done & { p: Profile; onSave: (p: Profile) => void }) {
   const [name, setName] = useState(p.name);
   const [role, setRole] = useState(p.role);

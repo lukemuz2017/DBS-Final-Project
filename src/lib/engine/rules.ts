@@ -1,9 +1,10 @@
 // Money rules: the user's cash-flow policy (how hard to save, how big a cushion,
 // how late clients pay) turned into the concrete numbers the Payday
-// Plan and Pay yourself use. Pure and deterministic. Planning settings, not
+// Plan and Safe to spend use. Pure and deterministic. Planning settings, not
 // financial advice: nothing here picks investments.
 
-import type { MoneyRules, Profile, SavingsStyle, StepId } from "../types";
+import type { MoneyRules, Profile, SavingsStyle, StepId, TaxSetup } from "../types";
+import { estimatedTaxPeriod } from "./taxPeriods";
 
 export const DEFAULT_RULES: MoneyRules = {
   savingsStyle: "balanced",
@@ -105,9 +106,43 @@ export function resolveRules(p: Profile, cash?: { runwayWeeks: number; lowestLow
   };
 }
 
-/** The answer to "Are taxes taken out of your pay?", with a default by how they're paid. */
-export function payTaxesOf(p: Profile): NonNullable<Profile["payTaxes"]> {
-  return p.payTaxes ?? (p.profileType === "freelance" ? "self" : "withheld");
+/**
+ * Whose job the tax is, read from the income sources themselves (each has its own "Tax
+ * withheld"): "withheld" if every source has tax taken out, "self" if none do, "mixed"
+ * otherwise. With no income yet: freelancers pay their own, everyone else has it withheld.
+ * (There used to be a question for this, "Are taxes taken out of your pay?"; removed Dec 1.
+ * Old saved answers in `p.payTaxes` are ignored.)
+ */
+export function payTaxesOf(p: Profile): "withheld" | "self" | "mixed" {
+  const s = p.incomeStreams ?? [];
+  if (s.length === 0) return p.profileType === "freelance" ? "self" : "withheld";
+  const untaxed = s.filter((x) => !x.taxWithheld).length;
+  return untaxed === 0 ? "withheld" : untaxed === s.length ? "self" : "mixed";
+}
+
+/** The estimated-tax setup a new tracker starts with (Money rules can change it). */
+export function defaultTaxSetup(p: Profile, setAsidePct = 30, reserveAccountId?: string): TaxSetup {
+  const period = estimatedTaxPeriod(p.today);
+  return {
+    setAsidePct,
+    receivedThisPeriodCents: 0,
+    periodLabel: period.periodLabel,
+    periodEnd: period.periodEnd,
+    dueDate: period.dueDate,
+    reserveAccountId,
+    note: "Federal (and state, if your state has income tax) estimated tax for this period. The set-aside rate is a rule of thumb; your real bill depends on your full-year income.",
+  };
+}
+
+/**
+ * Estimated-tax tracking turns on by itself once any income has no tax withheld. It never
+ * turns itself off: tax can still be owed on money already received this period. (Money
+ * rules offers "Stop tracking" when no untaxed income is left.)
+ */
+export function withTaxTracking(p: Profile): Profile {
+  if (p.tax || !p.incomeStreams.some((s) => !s.taxWithheld)) return p;
+  const reserve = p.accounts.find((a) => a.tier === "reserve" && /tax/i.test(a.name));
+  return { ...p, tax: defaultTaxSetup(p, 30, reserve?.id) };
 }
 
 /**
@@ -140,7 +175,11 @@ export function incomeDefaults(p: Profile) {
   const confidence = "likely" as const;
   /** How many days late a payment can land in the low case. */
   const lateDays = { on_time: 0, "1_2_weeks_late": 10, "3_plus_weeks_late": 21 }[r.clientsPay];
-  /** New income has tax withheld only if the user said taxes come out of their pay. */
-  const taxWithheld = payTaxesOf(p) === "withheld";
+  /**
+   * New income: untaxed for freelancers and for anyone already handling their own tax
+   * (tracking on, or some untaxed income); otherwise (a steady earner, all pay taxed)
+   * withheld. Each source can say otherwise.
+   */
+  const taxWithheld = p.profileType !== "freelance" && !p.tax && payTaxesOf(p) === "withheld";
   return { confidence, lateDays, taxWithheld };
 }

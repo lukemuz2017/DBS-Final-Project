@@ -4,7 +4,8 @@ import type { Profile } from "../types";
 import { forecast } from "./forecast";
 import { accountGaps } from "./gaps";
 import { paydayPlan, safePay, windfallSplits } from "./plan";
-import { incomeDefaults, resolveRules } from "./rules";
+import { splitSurprise } from "../paydays";
+import { incomeDefaults, payTaxesOf, resolveRules, withTaxTracking } from "./rules";
 
 function base(overrides: Partial<Profile> = {}): Profile {
   return {
@@ -114,9 +115,50 @@ describe("money rules", () => {
   });
 
   it("new income starts Likely, late by what Clients usually pay says", () => {
-    expect(incomeDefaults(base({ rules: { clientsPay: "on_time" }, payTaxes: "withheld" }))).toEqual({ confidence: "likely", lateDays: 0, taxWithheld: true });
-    // A freelancer who hasn't answered pays their own tax by default.
+    // Freelancers pay their own tax on new income; a steady earner whose pay is all taxed has it withheld.
     expect(incomeDefaults(base({ rules: { clientsPay: "3_plus_weeks_late" } }))).toEqual({ confidence: "likely", lateDays: 21, taxWithheld: false });
+    expect(incomeDefaults(base({ profileType: "steady", tax: undefined, incomeStreams: [], rules: { clientsPay: "on_time" } }))).toEqual({ confidence: "likely", lateDays: 0, taxWithheld: true });
+    // A steady earner who already tracks estimated tax (a side job): new income starts untaxed.
+    expect(incomeDefaults(base({ profileType: "steady" })).taxWithheld).toBe(false);
+    // An old saved answer to the removed question is ignored.
+    expect(incomeDefaults(base({ payTaxes: "withheld" })).taxWithheld).toBe(false);
+  });
+});
+
+describe("taxes: each income source says (no question)", () => {
+  const stream = (id: string, taxWithheld: boolean) => ({ id, name: id, kind: "freelance_client" as const, cadence: "irregular" as const, confidence: "likely" as const, amountSpreadCents: 0, taxWithheld, payments: [], summary: "" });
+
+  it("reads whose job the tax is from the income sources", () => {
+    expect(payTaxesOf(base({ incomeStreams: [stream("a", true), stream("b", true)] }))).toBe("withheld");
+    expect(payTaxesOf(base({ incomeStreams: [stream("a", false)] }))).toBe("self");
+    expect(payTaxesOf(base({ incomeStreams: [stream("a", true), stream("b", false)] }))).toBe("mixed");
+    // No income yet: by job type. An old saved answer doesn't override the sources.
+    expect(payTaxesOf(base({ incomeStreams: [] }))).toBe("self");
+    expect(payTaxesOf(base({ profileType: "steady", incomeStreams: [] }))).toBe("withheld");
+    expect(payTaxesOf(base({ payTaxes: "self", incomeStreams: [stream("a", true)] }))).toBe("withheld");
+  });
+
+  it("turns estimated-tax tracking on with the first untaxed income, and never off by itself", () => {
+    const steady = base({ profileType: "steady", tax: undefined, incomeStreams: [stream("pay", true)] });
+    expect(withTaxTracking(steady).tax).toBeUndefined();
+    const side = withTaxTracking({ ...steady, incomeStreams: [...steady.incomeStreams, stream("side", false)] });
+    expect(side.tax).toMatchObject({ setAsidePct: 30, receivedThisPeriodCents: 0 });
+    // The side job ends: tax can still be owed on what came in, so tracking stays.
+    const ended = withTaxTracking({ ...side, incomeStreams: steady.incomeStreams, tax: { ...side.tax!, receivedThisPeriodCents: 90_000 } });
+    expect(ended.tax?.receivedThisPeriodCents).toBe(90_000);
+    // Already tracking: the user's settings are kept.
+    const mine = base({ tax: { ...side.tax!, setAsidePct: 22 }, incomeStreams: [stream("c", false)] });
+    expect(withTaxTracking(mine).tax?.setAsidePct).toBe(22);
+  });
+
+  it("Split it: a steady earner's surprise deposit is taxed; a freelancer's starts tax tracking", () => {
+    const deposit = { id: "t1", accountId: "chk", postedDate: "2026-11-10", amountCents: 120_000, merchant: "Zelle: DJ gig", category: "Transfer in" };
+    const steady = splitSurprise(base({ profileType: "steady", tax: undefined, incomeStreams: [] }), deposit);
+    expect(steady.incomeStreams[0].taxWithheld).toBe(true);
+    expect(steady.tax).toBeUndefined();
+    const freelancer = splitSurprise(base({ tax: undefined, incomeStreams: [] }), deposit);
+    expect(freelancer.incomeStreams[0].taxWithheld).toBe(false);
+    expect(freelancer.tax).toBeDefined();
   });
 });
 

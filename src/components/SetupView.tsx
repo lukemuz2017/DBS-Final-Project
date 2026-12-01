@@ -19,8 +19,7 @@ import { dismissGap, GapsList } from "@/components/gaps";
 import { DeleteData } from "@/components/DeleteData";
 import { InfoTip } from "@/components/InfoTip";
 import type { GlossaryKey } from "@/lib/glossary";
-import { payTaxesOf, resolveRules, rulesOf, STYLES } from "@/lib/engine/rules";
-import { PAY_TAXES } from "@/components/edit/forms";
+import { resolveRules, rulesOf, STYLES } from "@/lib/engine/rules";
 import { PLAN_LABEL } from "@/components/edit/RetirementForm";
 import { contributedThisYear } from "@/lib/engine/plan";
 
@@ -106,11 +105,9 @@ export function SetupView({ store, chrome }: { store: ProfileStore; chrome: Chro
       ["Savings style", STYLES[r.savingsStyle].label],
       ["Runway target", `${p.runwayTargetWeeks} weeks (about ${Math.round(p.runwayTargetWeeks / 4.33)} months)`],
       ["Spending confidence", p.rangeConfidence === 90 ? "Cautious" : "Standard"],
-      ["Taxes taken out of pay", PAY_TAXES.find((x) => x.value === payTaxesOf(p))!.label],
-      ...(p.tax ? [["Estimated Tax Savings", `${p.tax.setAsidePct}%`] as [string, string]] : []),
+      ["Estimated Tax Savings", p.tax ? `${p.tax.setAsidePct}%` : "Not tracked"],
       ["Clients usually pay", CLIENTS_PAY.find((x) => x.value === r.clientsPay)!.label],
       ["Cushion in checking", CUSHION.find((x) => x.value === String(r.cushionWeeks))!.label],
-      ["Everyday spending", `${usd(p.spending.weeklyMeanCents)}/week${p.spendingFromBank ? " (from your bank)" : ""}`],
     ];
     content = (
       <Card title={<TitleTip term="moneyRules">Money rules</TitleTip>} action={<SmallButton onClick={() => edit({ kind: "rules" })}><PencilIcon /> Edit</SmallButton>}>

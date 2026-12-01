@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { forgetAccounts } from "../bank/duplicates";
 import { accountFromRow, accountSettings, transactionFromRow, type BankAccountRow, type BankTransactionRow } from "../bank/rows";
+import { withTaxTracking } from "../engine/rules";
 import { withBankSpending } from "../engine/spending";
 import { addDays } from "../format";
 import { useSupabase } from "../supabase/client";
@@ -83,7 +84,8 @@ export function useUserProfile(): UserProfileState {
       try {
         if (plan.error) throw new Error(plan.error.code);
         timezone.current = prof.data.timezone;
-        const base = toProfile(prof.data, validatePlanData(plan.data?.data), todayIn(prof.data.timezone));
+        // Untaxed income always has estimated-tax tracking (old saved plans answered a question instead).
+        const base = withTaxTracking(toProfile(prof.data, validatePlanData(plan.data?.data), todayIn(prof.data.timezone)));
         const bank = await loadBank(supabase, base.today);
         if (cancelled) return;
         remember(bank.accounts);

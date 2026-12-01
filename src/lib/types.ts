@@ -147,9 +147,9 @@ export interface Profile {
   /** For the long-term retirement outlook. */
   birthYear?: number;
   /**
-   * Are taxes taken out of your pay? "withheld" (W-2 paychecks), "self" (you pay your own,
-   * e.g. 1099 work), or "mixed". Drives tax tracking, the tax-savings suggestion and the
-   * default for new income. Missing: freelancers are "self", everyone else "withheld".
+   * Unused since Dec 1, 2026: the answer to the removed "Are taxes taken out of your pay?".
+   * Each income source's taxWithheld decides now (payTaxesOf in rules.ts). Kept so saved
+   * plans still load.
    */
   payTaxes?: "withheld" | "self" | "mixed";
   /** The user's money rules (savings style, cushion, ...). Missing fields use DEFAULT_RULES. */

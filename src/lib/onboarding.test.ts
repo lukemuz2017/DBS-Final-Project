@@ -10,7 +10,6 @@ const freelance: OnboardingDraft = {
   state: "IL",
   birthYear: 1995,
   profileType: "freelance",
-  payTaxes: "self",
   clientsPay: "1_2_weeks_late",
   accounts: [
     { id: "a1", kind: "checking", institution: "Chase", name: "", amountCents: 600_000 },
@@ -59,7 +58,7 @@ describe("first-time setup", () => {
 
   it("builds a steady earner's paychecks and skips tax tracking", () => {
     const p = buildProfile(
-      { ...freelance, profileType: "steady", payTaxes: "withheld", payments: [], paycheck: { amountCents: 210_000, cadence: "biweekly", next: "2026-11-20" } },
+      { ...freelance, profileType: "steady", payments: [], paycheck: { amountCents: 210_000, cadence: "biweekly", next: "2026-11-20" } },
       "2026-11-17",
     );
     expect(p.tax).toBeUndefined();
@@ -86,18 +85,25 @@ describe("first-time setup", () => {
     expect(p.recurringBills.map((b) => b.id)).toEqual(["b1", "b2"]);
   });
 
-  it("tracks estimated tax whenever some pay is untaxed, whatever the job type", () => {
-    // A freelancer whose agency withholds tax: no tax tracking, no tax-savings suggestion.
-    const withheld = buildProfile({ ...freelance, payTaxes: "withheld", accounts: [freelance.accounts[0]] }, "2026-11-17");
+  it("tracks estimated tax whenever some income is untaxed, as each payment says (no question)", () => {
+    // A freelancer whose agency withholds tax (every payment ticked): no tax tracking, no tax-savings suggestion.
+    const ticked = freelance.payments.map((x) => ({ ...x, taxWithheld: true }));
+    const withheld = buildProfile({ ...freelance, payments: ticked, accounts: [freelance.accounts[0]] }, "2026-11-17");
     expect(withheld.tax).toBeUndefined();
     expect(withheld.incomeStreams[0].taxWithheld).toBe(true);
     expect(accountGaps(withheld).map((g) => g.id)).not.toContain("tax-savings");
-    // A salaried person with some untaxed side income: tax tracking on, tax savings suggested.
-    const mixed = buildProfile({ ...freelance, profileType: "steady", payTaxes: "mixed", payments: [], accounts: [freelance.accounts[0]], paycheck: { amountCents: 200_000, cadence: "biweekly", next: "2026-11-20" } }, "2026-11-17");
-    expect(mixed.tax).toMatchObject({ setAsidePct: 30, dueDate: "2027-01-15" });
-    expect(mixed.incomeStreams[0].taxWithheld).toBe(true);
-    expect(accountGaps(mixed)[0].id).toBe("tax-savings");
-    expect(mixed.payTaxes).toBe("mixed");
+    // A freelancer who hasn't entered any payments yet pays their own: tracking on.
+    expect(buildProfile({ ...freelance, payments: [] }, "2026-11-17").tax).toBeDefined();
+    // A paycheck has tax withheld unless unticked.
+    const paycheck = { amountCents: 200_000, cadence: "biweekly" as const, next: "2026-11-20" };
+    const steady = buildProfile({ ...freelance, profileType: "steady", payments: [], accounts: [freelance.accounts[0]], paycheck }, "2026-11-17");
+    expect(steady.tax).toBeUndefined();
+    expect(steady.incomeStreams[0].taxWithheld).toBe(true);
+    // A 1099 retainer paid like a paycheck: unticked, so tracking is on and tax savings suggested.
+    const retainer = buildProfile({ ...freelance, profileType: "steady", payments: [], accounts: [freelance.accounts[0]], paycheck: { ...paycheck, taxWithheld: false } }, "2026-11-17");
+    expect(retainer.tax).toMatchObject({ setAsidePct: 30, dueDate: "2027-01-15" });
+    expect(retainer.incomeStreams[0].taxWithheld).toBe(false);
+    expect(accountGaps(retainer)[0].id).toBe("tax-savings");
   });
 
   it("turns each loan into a loan account and a monthly payment", () => {

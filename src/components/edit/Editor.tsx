@@ -5,7 +5,7 @@ import type { BankOps } from "@/lib/store/types";
 import type { Profile } from "@/lib/types";
 import { ConnectBank } from "./ConnectBank";
 import { Drawer } from "./Drawer";
-import { incomeDefaults } from "@/lib/engine/rules";
+import { incomeDefaults, withTaxTracking } from "@/lib/engine/rules";
 import { AccountForm, BillForm, EventForm, GoalForm, IncomeForm, ProfileForm } from "./forms";
 import { RulesForm } from "./RulesForm";
 import { RetirementForm } from "./RetirementForm";
@@ -57,7 +57,7 @@ export function useEditor(p: Profile, update: (fn: (p: Profile) => Profile) => v
           today={p.today}
           defaults={incomeDefaults(p)}
           onCancel={close}
-          onSave={(ns) => save((q) => ({ ...q, incomeStreams: upsert(q.incomeStreams, ns) }))}
+          onSave={(ns) => save((q) => withTaxTracking({ ...q, incomeStreams: upsert(q.incomeStreams, ns) }))}
           onDelete={s ? () => save((q) => ({ ...q, incomeStreams: q.incomeStreams.filter((x) => x.id !== s.id) })) : undefined}
         />
       ),
